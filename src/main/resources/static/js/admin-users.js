@@ -124,11 +124,9 @@ document.addEventListener("DOMContentLoaded", function () {
             }
             event.preventDefault();
             const submitBtn = form.querySelector('button[type="submit"]');
-            const originalText = submitBtn ? submitBtn.textContent : "";
-            if (submitBtn) {
-                submitBtn.disabled = true;
-                submitBtn.textContent = "Đang xử lý...";
-            }
+            const restoreBtn = typeof window.cbSetButtonLoading === "function"
+                ? window.cbSetButtonLoading(submitBtn, "Đang xử lý...")
+                : function () {};
             fetch(form.action, {
                 method: "POST",
                 body: new FormData(form),
@@ -141,10 +139,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 })
                 .then(function (result) {
                     if (!result.ok) {
-                        if (submitBtn) {
-                            submitBtn.disabled = false;
-                            submitBtn.textContent = originalText;
-                        }
+                        restoreBtn();
                         if (window.cbFormValidation && result.data && result.data.fieldErrors) {
                             window.cbFormValidation.applyServerFieldErrors(form, result.data.fieldErrors);
                         } else if (window.cbShowToast) {
@@ -159,10 +154,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     window.location.href = (result.data && result.data.redirectUrl) || "/admin/users";
                 })
                 .catch(function () {
-                    if (submitBtn) {
-                        submitBtn.disabled = false;
-                        submitBtn.textContent = originalText;
-                    }
+                    restoreBtn();
                     if (window.cbShowToast) {
                         window.cbShowToast("Không thể kết nối máy chủ. Vui lòng thử lại.", "danger");
                     }
@@ -254,7 +246,11 @@ document.addEventListener("DOMContentLoaded", function () {
                         tr.appendChild(tdActor);
                         if (historyTbody) historyTbody.appendChild(tr);
                     });
-                    if (historyTableWrap) historyTableWrap.classList.remove("d-none");
+                    if (historyTableWrap) {
+                        historyTableWrap.classList.remove("d-none", "cb-reveal");
+                        void historyTableWrap.offsetWidth;
+                        historyTableWrap.classList.add("cb-reveal");
+                    }
                 })
                 .catch(function (err) {
                     if (historyLoading) historyLoading.classList.add("d-none");

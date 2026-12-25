@@ -742,7 +742,13 @@ public class WalletService {
 
     @Transactional(readOnly = true)
     public Page<WalletTransaction> getUserTransactions(Long userId, int page) {
-        Pageable pageable = PageRequest.of(Math.max(page, 0), USER_HISTORY_PAGE_SIZE);
+        return getUserTransactions(userId, page, USER_HISTORY_PAGE_SIZE);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<WalletTransaction> getUserTransactions(Long userId, int page, int size) {
+        int safeSize = Math.min(Math.max(size, 1), 50);
+        Pageable pageable = PageRequest.of(Math.max(page, 0), safeSize);
         return walletTransactionRepository.findByUserIdOrderByCreatedAtDesc(userId, pageable);
     }
 

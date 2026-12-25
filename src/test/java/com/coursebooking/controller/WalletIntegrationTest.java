@@ -211,9 +211,21 @@ class WalletIntegrationTest {
         mockMvc.perform(get("/profile").with(user(customerDetails)))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Lịch sử số dư")))
+                .andExpect(content().string(containsString("/profile/wallet-history")))
+                .andExpect(content().string(containsString("Xem thêm")))
                 .andExpect(content().string(containsString("+100,000 VNĐ")))
                 .andExpect(content().string(containsString("-30,000 VNĐ")))
                 .andExpect(content().string(containsString("Admin điều chỉnh")));
+
+        mockMvc.perform(get("/profile/wallet-history"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login"));
+
+        mockMvc.perform(get("/profile/wallet-history").with(user(customerDetails)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Lịch sử số dư ví")))
+                .andExpect(content().string(containsString("+100,000 VNĐ")))
+                .andExpect(content().string(containsString("-30,000 VNĐ")));
 
         mockMvc.perform(get("/admin/audit-logs").with(user(adminDetails)))
                 .andExpect(status().isOk())

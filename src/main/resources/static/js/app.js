@@ -66,54 +66,154 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
-    // 2b. Khởi tạo glider trượt động cho nhóm Segmented Pill Tabs (.cb-glider-tabs)
+    // 2b. Khởi tạo glider trượt GPU (chỉ transform, cache tọa độ để không gây reflow khi bấm)
     function initGliderTabs() {
-        const groups = document.querySelectorAll(".cb-glider-tabs");
+        const groups = Array.from(document.querySelectorAll(".cb-glider-tabs"));
         if (!groups.length) {
             return;
         }
 
-        function updateGroup(group, animate) {
-            const glider = group.querySelector(".cb-glider");
-            const activeTab = group.querySelector(".cb-glider-tab.active") || group.querySelector(".cb-glider-tab");
-            if (!glider || !activeTab) {
+        const motionQuery = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+        const states = [];
+        let resizeRaf = null;
+
+        function setActiveTab(state, index) {
+            state.tabs.forEach(function (el, i) {
+                el.classList.toggle("active", i === index);
+            });
+            state.currentIndex = index;
+        }
+
+        function positionGlider(state, index, animate) {
+            const m = state.metrics[index];
+            if (!m) {
                 return;
             }
-            if (animate) {
-                glider.classList.add("cb-glider-animated");
-            } else {
-                glider.classList.remove("cb-glider-animated");
+            state.glider.classList.toggle("cb-glider-animated", Boolean(animate));
+            const scaleX = m.width / state.baseWidth;
+            state.glider.style.transform = "translate3d(" + m.left + "px, 0, 0) scaleX(" + scaleX.toFixed(4) + ")";
+        }
+
+        function measureGroup(state) {
+            // Đọc toàn bộ tọa độ trong 1 batch trước khi ghi style để tránh forced reflow lặp lại
+            let totalWidth = 0;
+            const metrics = state.tabs.map(function (tab) {
+                const w = tab.offsetWidth;
+                totalWidth += w;
+                return { left: tab.offsetLeft, width: w };
+            });
+            if (!metrics.length || totalWidth <= 0) {
+                return;
             }
-            glider.style.width = activeTab.offsetWidth + "px";
-            glider.style.transform = "translateX(" + activeTab.offsetLeft + "px)";
+            state.metrics = metrics;
+            state.baseWidth = Math.max(1, totalWidth / metrics.length);
+            state.glider.style.width = state.baseWidth.toFixed(2) + "px";
+            positionGlider(state, state.currentIndex, false);
+            state.group.classList.add("cb-glider-ready");
         }
 
         groups.forEach(function (group) {
-            updateGroup(group, false);
-            group.querySelectorAll(".cb-glider-tab").forEach(function (tab) {
-                tab.addEventListener("click", function () {
-                    const href = tab.getAttribute("href") || "";
-                    if (href.startsWith("#")) {
-                        group.querySelectorAll(".cb-glider-tab").forEach(function (el) {
-                            el.classList.remove("active");
-                        });
-                        tab.classList.add("active");
-                        updateGroup(group, true);
+            const glider = group.querySelector(".cb-glider");
+            const tabs = Array.from(group.querySelectorAll(".cb-glider-tab"));
+            if (!glider || !tabs.length) {
+                return;
+            }
+
+            let initialIndex = tabs.findIndex(function (tab) {
+                return tab.classList.contains("active");
+            });
+            if (initialIndex < 0) {
+                initialIndex = 0;
+            }
+
+            const state = {
+                group: group,
+                glider: glider,
+                tabs: tabs,
+                metrics: [],
+                baseWidth: 1,
+                initialIndex: initialIndex,
+                currentIndex: initialIndex,
+                navTimer: null
+            };
+            states.push(state);
+            measureGroup(state);
+
+            tabs.forEach(function (tab, idx) {
+                tab.addEventListener("click", function (e) {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0 || tab.target === "_blank") {
+                        return;
                     }
+                    const href = tab.getAttribute("href") || "";
+                    const reducedMotion = Boolean(motionQuery && motionQuery.matches);
+
+                    if (href.startsWith("#")) {
+                        setActiveTab(state, idx);
+                        positionGlider(state, idx, !reducedMotion);
+                        return;
+                    }
+                    if (!href || reducedMotion) {
+                        return;
+                    }
+
+                    // Đang ở đúng tab ban đầu và không có điều hướng chờ: giữ nguyên hành vi mặc định
+                    if (idx === state.currentIndex && state.navTimer === null) {
+                        return;
+                    }
+                    e.preventDefault();
+                    // Bấm lặp lại vào đúng tab đang trượt tới: bỏ qua để không reset timer
+                    if (idx === state.currentIndex && state.navTimer !== null) {
+                        return;
+                    }
+                    if (state.navTimer !== null) {
+                        clearTimeout(state.navTimer);
+                        state.navTimer = null;
+                    }
+
+                    setActiveTab(state, idx);
+                    positionGlider(state, idx, true);
+
+                    // Bấm ngược về tab ban đầu trong lúc đang trượt: chỉ hủy điều hướng và trượt lại
+                    if (idx === state.initialIndex) {
+                        return;
+                    }
+                    state.navTimer = setTimeout(function () {
+                        state.navTimer = null;
+                        window.location.assign(href);
+                    }, 195);
                 });
             });
         });
 
-        window.addEventListener("load", function () {
-            groups.forEach(function (g) { updateGroup(g, false); });
+        window.addEventListener("pageshow", function () {
+            states.forEach(function (state) {
+                if (state.navTimer !== null) {
+                    clearTimeout(state.navTimer);
+                    state.navTimer = null;
+                }
+                setActiveTab(state, state.initialIndex);
+                measureGroup(state);
+            });
         });
+
         if (document.fonts && document.fonts.ready) {
             document.fonts.ready.then(function () {
-                groups.forEach(function (g) { updateGroup(g, false); });
+                states.forEach(function (state) {
+                    if (state.navTimer === null) {
+                        measureGroup(state);
+                    }
+                });
             });
         }
+
         window.addEventListener("resize", function () {
-            groups.forEach(function (g) { updateGroup(g, false); });
+            if (resizeRaf !== null) {
+                return;
+            }
+            resizeRaf = requestAnimationFrame(function () {
+                resizeRaf = null;
+                states.forEach(measureGroup);
+            });
         });
     }
 
@@ -243,6 +343,7 @@ document.addEventListener("DOMContentLoaded", function () {
                         }
                         if (topupSuccessBanner) {
                             topupSuccessBanner.classList.remove("d-none");
+                            topupSuccessBanner.classList.add("cb-reveal");
                         }
                         if (topupReceivedEl && data.receivedAmount) {
                             topupReceivedEl.textContent = data.receivedAmount;
@@ -272,14 +373,19 @@ document.addEventListener("DOMContentLoaded", function () {
 
         function loadTopupCode(forceNew) {
             stopTopupTimers();
+            if (btnTopupNewCode) {
+                btnTopupNewCode.disabled = true;
+            }
             if (topupErrorBox) {
                 topupErrorBox.classList.add("d-none");
             }
             if (topupSuccessBanner) {
                 topupSuccessBanner.classList.add("d-none");
+                topupSuccessBanner.classList.remove("cb-reveal");
             }
             if (topupContentBox) {
                 topupContentBox.classList.add("d-none");
+                topupContentBox.classList.remove("cb-reveal");
             }
             if (topupLoadingBox) {
                 topupLoadingBox.classList.remove("d-none");
@@ -329,6 +435,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     }
                     if (topupContentBox) {
                         topupContentBox.classList.remove("d-none");
+                        topupContentBox.classList.add("cb-reveal");
                     }
                     startTopupCountdown();
                     topupPollId = setInterval(pollTopupStatus, 2500);
@@ -340,6 +447,11 @@ document.addEventListener("DOMContentLoaded", function () {
                     if (topupErrorBox) {
                         topupErrorBox.textContent = err.message || "Không thể tạo mã nạp ví.";
                         topupErrorBox.classList.remove("d-none");
+                    }
+                })
+                .finally(function () {
+                    if (btnTopupNewCode) {
+                        btnTopupNewCode.disabled = false;
                     }
                 });
         }
@@ -407,13 +519,59 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    // 4. Tự động kích hoạt Toast thông báo góc trên phải (kể cả sau reload từ AJAX modal)
+    // Helper hiển thị Toast mượt: đợi 2 rAF sau show.bs.toast để tránh conflict .showing/.show của Bootstrap
+    function showToastSmooth(toastEl, options) {
+        if (!toastEl || typeof bootstrap === "undefined" || !bootstrap.Toast) {
+            return null;
+        }
+        const instance = new bootstrap.Toast(toastEl, options);
+        toastEl.addEventListener("show.bs.toast", function () {
+            toastEl.classList.remove("cb-toast-visible");
+            requestAnimationFrame(function () {
+                requestAnimationFrame(function () {
+                    toastEl.classList.add("cb-toast-visible");
+                });
+            });
+        });
+        toastEl.addEventListener("hide.bs.toast", function () {
+            toastEl.classList.remove("cb-toast-visible");
+        });
+        instance.show();
+        return instance;
+    }
+
+    // 4. Tự động kích hoạt Toast thông báo góc dưới phải (kể cả sau reload từ AJAX modal)
     if (typeof bootstrap !== "undefined" && bootstrap.Toast) {
         document.querySelectorAll('[data-cb-auto-toast="true"]').forEach(function (toastEl) {
-            const toast = new bootstrap.Toast(toastEl, { autohide: true });
-            toast.show();
+            showToastSmooth(toastEl, { autohide: true });
         });
     }
+
+    // Helper bật/tắt trạng thái loading (spinner + giữ nguyên icon/text gốc của nút)
+    window.cbSetButtonLoading = function (btn, loadingText) {
+        if (!btn) {
+            return function () {};
+        }
+        const prevNodes = Array.from(btn.childNodes).map(function (n) {
+            return n.cloneNode(true);
+        });
+        btn.disabled = true;
+        btn.textContent = "";
+        const spinner = document.createElement("span");
+        spinner.className = "spinner-border spinner-border-sm me-1";
+        spinner.setAttribute("aria-hidden", "true");
+        const label = document.createElement("span");
+        label.textContent = loadingText || "Đang xử lý...";
+        btn.appendChild(spinner);
+        btn.appendChild(label);
+        return function restore() {
+            btn.disabled = false;
+            btn.textContent = "";
+            prevNodes.forEach(function (node) {
+                btn.appendChild(node);
+            });
+        };
+    };
 
     // Hàm tạo Toast động an toàn (dùng textContent, tránh XSS)
     window.cbShowToast = function (message, type) {
@@ -424,7 +582,7 @@ document.addEventListener("DOMContentLoaded", function () {
         if (!container) {
             container = document.createElement("div");
             container.id = "cbToastContainer";
-            container.className = "toast-container cb-toast-container position-fixed top-0 end-0 p-3";
+            container.className = "toast-container cb-toast-container position-fixed bottom-0 end-0 p-3";
             container.setAttribute("aria-live", "polite");
             container.setAttribute("aria-atomic", "true");
             document.body.appendChild(container);
@@ -464,11 +622,10 @@ document.addEventListener("DOMContentLoaded", function () {
         container.appendChild(toastEl);
 
         if (typeof bootstrap !== "undefined" && bootstrap.Toast) {
-            const instance = new bootstrap.Toast(toastEl, { autohide: true, delay: 3200 });
             toastEl.addEventListener("hidden.bs.toast", function () {
                 toastEl.remove();
             });
-            instance.show();
+            showToastSmooth(toastEl, { autohide: true, delay: 3200 });
         }
     };
 
@@ -501,11 +658,7 @@ document.addEventListener("DOMContentLoaded", function () {
             }
             event.preventDefault();
             const submitBtn = pricingForm.querySelector('button[type="submit"]');
-            const originalText = submitBtn ? submitBtn.textContent : "";
-            if (submitBtn) {
-                submitBtn.disabled = true;
-                submitBtn.textContent = "Đang lưu...";
-            }
+            const restoreBtn = window.cbSetButtonLoading(submitBtn, "Đang lưu...");
 
             fetch(pricingForm.action, {
                 method: "POST",
@@ -519,10 +672,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 })
                 .then(function (result) {
                     if (!result.ok) {
-                        if (submitBtn) {
-                            submitBtn.disabled = false;
-                            submitBtn.textContent = originalText;
-                        }
+                        restoreBtn();
                         if (window.cbFormValidation && result.data && result.data.fieldErrors) {
                             window.cbFormValidation.applyServerFieldErrors(pricingForm, result.data.fieldErrors);
                         } else if (window.cbShowToast) {
@@ -537,10 +687,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     window.location.href = (result.data && result.data.redirectUrl) || window.location.href;
                 })
                 .catch(function () {
-                    if (submitBtn) {
-                        submitBtn.disabled = false;
-                        submitBtn.textContent = originalText;
-                    }
+                    restoreBtn();
                     if (window.cbShowToast) {
                         window.cbShowToast("Không thể kết nối máy chủ. Vui lòng thử lại.", "danger");
                     }
@@ -581,4 +728,305 @@ document.addEventListener("DOMContentLoaded", function () {
             submitBtn.appendChild(labelSpan);
         });
     });
+    // 6. Gợi ý tìm kiếm nhanh & lọc tức thì (debounce 200ms, AbortController, render textContent chống XSS)
+    function initSearchAutocomplete() {
+        const inputs = Array.from(document.querySelectorAll("input[data-suggest-type]"));
+        if (!inputs.length) {
+            return;
+        }
+
+        const menu = document.createElement("div");
+        menu.className = "cb-suggest-menu d-none";
+        menu.setAttribute("role", "listbox");
+        document.body.appendChild(menu);
+
+        const cache = new Map();
+        const MAX_CACHE = 30;
+        let activeInput = null;
+        let currentItems = [];
+        let activeIndex = -1;
+        let debounceTimer = null;
+        let abortController = null;
+
+        function hideMenu() {
+            menu.classList.remove("show");
+            menu.classList.add("d-none");
+            menu.textContent = "";
+            if (activeInput) {
+                activeInput.setAttribute("aria-expanded", "false");
+            }
+            currentItems = [];
+            activeIndex = -1;
+        }
+
+        function positionMenu(inputEl) {
+            const anchor = inputEl.closest(".input-group") || inputEl;
+            const rect = anchor.getBoundingClientRect();
+            const width = Math.max(240, Math.min(Math.max(rect.width, 280), window.innerWidth - 16));
+            let left = rect.left;
+            if (left + width > window.innerWidth - 8) {
+                left = Math.max(8, window.innerWidth - width - 8);
+            }
+            const spaceBelow = window.innerHeight - rect.bottom - 12;
+            menu.style.width = width + "px";
+            menu.style.left = left + "px";
+            menu.style.top = (spaceBelow >= 140 ? rect.bottom + 8 : Math.max(8, rect.top - Math.min(320, Math.max(120, rect.top - 12)) - 8)) + "px";
+        }
+
+        function appendHighlightedText(parent, text, query) {
+            const src = text || "";
+            const q = (query || "").trim();
+            if (!q) {
+                parent.textContent = src;
+                return;
+            }
+            const idx = src.toLowerCase().indexOf(q.toLowerCase());
+            if (idx < 0) {
+                parent.textContent = src;
+                return;
+            }
+            parent.appendChild(document.createTextNode(src.slice(0, idx)));
+            const mark = document.createElement("mark");
+            mark.className = "cb-suggest-mark";
+            mark.textContent = src.slice(idx, idx + q.length);
+            parent.appendChild(mark);
+            parent.appendChild(document.createTextNode(src.slice(idx + q.length)));
+        }
+
+        function selectItem(item) {
+            if (!activeInput || !item) {
+                return;
+            }
+            const inputEl = activeInput;
+            const action = inputEl.getAttribute("data-suggest-action") || "submit";
+            hideMenu();
+            if (action === "navigate" && item.url && item.url.startsWith("/")) {
+                window.location.assign(item.url);
+                return;
+            }
+            inputEl.value = item.value || "";
+            if (inputEl.form) {
+                if (typeof inputEl.form.requestSubmit === "function") {
+                    inputEl.form.requestSubmit();
+                } else {
+                    inputEl.form.submit();
+                }
+            }
+        }
+
+        function updateActiveRow() {
+            const rows = menu.querySelectorAll(".cb-suggest-item");
+            rows.forEach(function (row, i) {
+                const isAct = i === activeIndex;
+                row.classList.toggle("active", isAct);
+                row.setAttribute("aria-selected", String(isAct));
+                if (isAct && typeof row.scrollIntoView === "function") {
+                    row.scrollIntoView({ block: "nearest" });
+                }
+            });
+        }
+
+        function renderMenu(inputEl, items, query) {
+            if (activeInput !== inputEl) {
+                return;
+            }
+            currentItems = items;
+            activeIndex = -1;
+            menu.textContent = "";
+
+            if (!items.length) {
+                const empty = document.createElement("div");
+                empty.className = "cb-suggest-empty";
+                empty.textContent = "Không có gợi ý khớp với \"" + query + "\"";
+                menu.appendChild(empty);
+            } else {
+                items.forEach(function (item, idx) {
+                    const btn = document.createElement("button");
+                    btn.type = "button";
+                    btn.className = "cb-suggest-item";
+                    btn.setAttribute("role", "option");
+                    btn.setAttribute("aria-selected", "false");
+
+                    const textWrap = document.createElement("div");
+                    textWrap.className = "cb-suggest-text";
+
+                    const labelEl = document.createElement("div");
+                    labelEl.className = "cb-suggest-label";
+                    appendHighlightedText(labelEl, item.label, query);
+                    textWrap.appendChild(labelEl);
+
+                    if (item.sublabel) {
+                        const subEl = document.createElement("div");
+                        subEl.className = "cb-suggest-sublabel";
+                        appendHighlightedText(subEl, item.sublabel, query);
+                        textWrap.appendChild(subEl);
+                    }
+                    btn.appendChild(textWrap);
+
+                    if (item.badge) {
+                        const badgeEl = document.createElement("span");
+                        const tone = item.badgeTone || "slate";
+                        badgeEl.className = "cb-suggest-badge cb-suggest-badge-" + tone;
+                        badgeEl.textContent = item.badge;
+                        btn.appendChild(badgeEl);
+                    }
+
+                    // Dùng mousedown để chạy trước sự kiện blur của ô input
+                    btn.addEventListener("mousedown", function (e) {
+                        e.preventDefault();
+                        selectItem(item);
+                    });
+                    btn.addEventListener("mouseenter", function () {
+                        activeIndex = idx;
+                        updateActiveRow();
+                    });
+                    menu.appendChild(btn);
+                });
+            }
+
+            positionMenu(inputEl);
+            menu.classList.remove("d-none");
+            inputEl.setAttribute("aria-expanded", "true");
+            requestAnimationFrame(function () {
+                menu.classList.add("show");
+            });
+        }
+
+        function requestSuggestions(inputEl) {
+            const q = inputEl.value.trim();
+            if (!q) {
+                if (abortController) {
+                    abortController.abort();
+                    abortController = null;
+                }
+                hideMenu();
+                return;
+            }
+
+            const type = inputEl.getAttribute("data-suggest-type") || "";
+            const scope = inputEl.getAttribute("data-suggest-scope") || "";
+            const tab = inputEl.getAttribute("data-suggest-tab") || "";
+            const params = new URLSearchParams({ type: type, q: q });
+            if (scope) {
+                params.set("scope", scope);
+            }
+            if (tab) {
+                params.set("tab", tab);
+            }
+            const cacheKey = params.toString();
+            if (cache.has(cacheKey)) {
+                renderMenu(inputEl, cache.get(cacheKey), q);
+                return;
+            }
+
+            if (abortController) {
+                abortController.abort();
+            }
+            abortController = new AbortController();
+            fetch("/api/search/suggestions?" + cacheKey, {
+                headers: { "Accept": "application/json" },
+                signal: abortController.signal
+            })
+                .then(function (resp) {
+                    if (!resp.ok) {
+                        return null;
+                    }
+                    return resp.json();
+                })
+                .then(function (data) {
+                    if (!Array.isArray(data)) {
+                        return;
+                    }
+                    if (cache.size >= MAX_CACHE) {
+                        cache.delete(cache.keys().next().value);
+                    }
+                    cache.set(cacheKey, data);
+                    renderMenu(inputEl, data, q);
+                })
+                .catch(function (err) {
+                    if (err && err.name === "AbortError") {
+                        return;
+                    }
+                    hideMenu();
+                });
+        }
+
+        inputs.forEach(function (inputEl) {
+            inputEl.setAttribute("role", "combobox");
+            inputEl.setAttribute("aria-autocomplete", "list");
+            inputEl.setAttribute("aria-expanded", "false");
+
+            inputEl.addEventListener("input", function () {
+                activeInput = inputEl;
+                if (debounceTimer !== null) {
+                    clearTimeout(debounceTimer);
+                }
+                debounceTimer = setTimeout(function () {
+                    debounceTimer = null;
+                    requestSuggestions(inputEl);
+                }, 200);
+            });
+
+            inputEl.addEventListener("focus", function () {
+                activeInput = inputEl;
+                if (inputEl.value.trim()) {
+                    requestSuggestions(inputEl);
+                }
+            });
+
+            inputEl.addEventListener("keydown", function (e) {
+                if (menu.classList.contains("d-none") || !currentItems.length) {
+                    if (e.key === "Escape") {
+                        hideMenu();
+                    }
+                    return;
+                }
+                if (e.key === "ArrowDown") {
+                    e.preventDefault();
+                    activeIndex = (activeIndex + 1) % currentItems.length;
+                    updateActiveRow();
+                } else if (e.key === "ArrowUp") {
+                    e.preventDefault();
+                    activeIndex = activeIndex <= 0 ? currentItems.length - 1 : activeIndex - 1;
+                    updateActiveRow();
+                } else if (e.key === "Enter" && activeIndex >= 0 && currentItems[activeIndex]) {
+                    e.preventDefault();
+                    selectItem(currentItems[activeIndex]);
+                } else if (e.key === "Escape") {
+                    e.preventDefault();
+                    hideMenu();
+                }
+            });
+
+            inputEl.addEventListener("blur", function () {
+                setTimeout(function () {
+                    if (document.activeElement !== inputEl) {
+                        hideMenu();
+                    }
+                }, 120);
+            });
+        });
+
+        document.addEventListener("mousedown", function (e) {
+            if (!activeInput || menu.classList.contains("d-none")) {
+                return;
+            }
+            if (!menu.contains(e.target) && e.target !== activeInput) {
+                hideMenu();
+            }
+        });
+
+        window.addEventListener("resize", function () {
+            if (activeInput && !menu.classList.contains("d-none")) {
+                positionMenu(activeInput);
+            }
+        });
+        window.addEventListener("scroll", function (e) {
+            if (activeInput && !menu.classList.contains("d-none") && e.target !== menu) {
+                positionMenu(activeInput);
+            }
+        }, true);
+    }
+
+    initSearchAutocomplete();
 });

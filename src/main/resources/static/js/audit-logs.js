@@ -21,6 +21,27 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     });
 
+    // 1b. Phản hồi toast + khóa bấm đúp ngắn cho nút Xuất CSV
+    document.querySelectorAll('a[href*="/admin/audit-logs/export"]').forEach(function (link) {
+        link.addEventListener("click", function (event) {
+            if (link.getAttribute("data-exporting") === "true") {
+                event.preventDefault();
+                return;
+            }
+            link.setAttribute("data-exporting", "true");
+            link.classList.add("disabled");
+            link.setAttribute("aria-busy", "true");
+            if (window.cbShowToast) {
+                window.cbShowToast("Đang xuất tệp CSV...", "info");
+            }
+            setTimeout(function () {
+                link.removeAttribute("data-exporting");
+                link.classList.remove("disabled");
+                link.removeAttribute("aria-busy");
+            }, 1500);
+        });
+    });
+
     // 2. Điền dữ liệu vào Drawer chi tiết sự kiện
     const drawerLogId = document.getElementById("drawerLogId");
     const drawerActionBadge = document.getElementById("drawerActionBadge");

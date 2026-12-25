@@ -7,7 +7,7 @@
 <div class="cb-app-shell">
     <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
 
-    <main class="cb-main-content">
+    <main class="cb-main-content cb-form-page-wrap">
         <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
             <div>
                 <h1 class="h3 fw-bold mb-1">Hồ sơ cá nhân</h1>
@@ -244,9 +244,17 @@
                         <h2 class="h5 fw-bold mb-0">
                             <i class="bi bi-wallet2 cb-price-icon me-2"></i>Lịch sử số dư
                         </h2>
-                        <span class="cb-readonly-badge">
-                            <i class="bi bi-lock-fill"></i>Chỉ đọc
-                        </span>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="cb-readonly-badge">
+                                <i class="bi bi-lock-fill"></i>Chỉ đọc
+                            </span>
+                            <a th:if="${walletTxPage != null && !walletTxPage.empty}"
+                               th:href="@{/profile/wallet-history}"
+                               class="btn btn-outline-primary btn-sm fw-semibold d-inline-flex align-items-center gap-1">
+                                <span th:text="${walletTxPage.totalElements > 4 ? 'Xem thêm (' + walletTxPage.totalElements + ')' : 'Xem thêm'}">Xem thêm</span>
+                                <i class="bi bi-arrow-right"></i>
+                            </a>
+                        </div>
                     </div>
 
                     <div th:if="${walletTxPage == null || walletTxPage.empty}" class="text-center py-5 text-secondary small">
@@ -285,21 +293,6 @@
                             </tr>
                             </tbody>
                         </table>
-                    </div>
-
-                    <div th:if="${walletTxPage != null && walletTxPage.totalPages > 1}"
-                         class="d-flex justify-content-between align-items-center px-4 py-3 border-top bg-light bg-opacity-50">
-                        <small class="text-secondary cb-num">
-                            Trang <strong th:text="${walletTxPage.number + 1}">1</strong> / <strong th:text="${walletTxPage.totalPages}">1</strong>
-                        </small>
-                        <ul class="pagination pagination-sm mb-0">
-                            <li class="page-item" th:classappend="${walletTxPage.first} ? 'disabled'">
-                                <a class="page-link" th:href="@{/profile(walletPage=${walletTxPage.number - 1})}">Trước</a>
-                            </li>
-                            <li class="page-item" th:classappend="${walletTxPage.last} ? 'disabled'">
-                                <a class="page-link" th:href="@{/profile(walletPage=${walletTxPage.number + 1})}">Sau</a>
-                            </li>
-                        </ul>
                     </div>
                 </div>
             </div>

@@ -134,10 +134,11 @@
                 <form th:action="@{/admin/audit-logs}" method="get" class="row g-2 align-items-center" novalidate>
                     <input type="hidden" name="group" th:if="${!#strings.isEmpty(selectedGroup)}" th:value="${selectedGroup}"/>
 
-                    <div class="col-12 col-xl-4">
+                    <div class="col-12 col-xl-3">
                         <div class="input-group input-group-sm">
                             <span class="input-group-text bg-white"><i class="bi bi-search text-secondary"></i></span>
                             <input type="text" name="keyword" th:value="${keyword}" class="form-control"
+                                   autocomplete="off" data-suggest-type="audit" data-suggest-action="submit"
                                    placeholder="Email, mã đơn, IP, nội dung..." aria-label="Từ khóa tìm kiếm"/>
                         </div>
                     </div>
@@ -174,7 +175,7 @@
                         </select>
                     </div>
 
-                    <div class="col-6 col-sm-3 col-xl-1">
+                    <div class="col-6 col-sm-3 col-xl-2">
                         <input type="date" name="fromDate" th:value="${fromDate}" class="form-control form-control-sm"
                                title="Từ ngày" aria-label="Từ ngày"/>
                     </div>

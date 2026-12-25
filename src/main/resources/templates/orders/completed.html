@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="vi">
+<head th:replace="~{fragments/head :: head('Khóa học đã hoàn thành')}"></head>
+<body class="cb-fixed-viewport-page">
+<header th:replace="~{fragments/header :: header}"></header>
+
+<div class="cb-app-shell">
+    <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
+
+    <main class="cb-main-content">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4 flex-shrink-0">
+            <div>
+                <h1 class="h3 fw-bold mb-1">Khóa học đã hoàn thành</h1>
+                <p class="text-secondary small mb-0">
+                    Toàn bộ khóa học đã hoàn tất để bạn tra cứu lại thông tin và mở nhanh chi tiết từng đơn.
+                </p>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-2 align-self-start align-self-md-center">
+                <div th:if="${currentUser != null && currentUser.role.name() == 'MANAGER'}"
+                     class="cb-scope-switcher cb-glider-tabs" role="group" aria-label="Phạm vi đơn hoàn thành của Quản lý">
+                    <span class="cb-glider" aria-hidden="true"></span>
+                    <a th:href="@{/orders/completed(scope='assigned')}"
+                       class="cb-scope-btn cb-glider-tab text-decoration-none"
+                       th:classappend="${selectedScope != 'mine'} ? 'active'">
+                        <i class="bi bi-inbox"></i>
+                        <span>Đơn xử lý cho khách</span>
+                    </a>
+                    <a th:href="@{/orders/completed(scope='mine')}"
+                       class="cb-scope-btn cb-glider-tab text-decoration-none"
+                       th:classappend="${selectedScope == 'mine'} ? 'active'">
+                        <i class="bi bi-person-check"></i>
+                        <span>Đơn tôi đặt</span>
+                    </a>
+                </div>
+
+                <a th:href="${currentUser != null && currentUser.role.name() == 'MANAGER'} ? @{/dashboard(scope=${selectedScope}, tab='COMPLETED')} + '#ordersSection' : @{/dashboard(tab='COMPLETED')} + '#ordersSection'"
+                   class="cb-back-circle"
+                   aria-label="Quay lại bảng điều khiển"
+                   title="Quay lại bảng điều khiển">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"></path>
+                    </svg>
+                </a>
+            </div>
+        </div>
+
+        <div th:replace="~{fragments/alerts :: alerts}"></div>
+
+        <!-- Hàng tóm tắt số khóa học hoàn thành & CTA đặt lịch mới -->
+        <div class="row g-3 mb-4 flex-shrink-0 align-items-stretch">
+            <div class="col-sm-6 col-lg-4">
+                <div class="cb-top-border-card cb-top-emerald h-100 d-flex justify-content-between align-items-center gap-3 p-3 p-md-4">
+                    <div>
+                        <div class="small text-secondary fw-medium mb-1">Tổng khóa học hoàn thành</div>
+                        <div class="h3 fw-bold text-success mb-0 cb-num" th:text="${kpi.completedOrders}">0</div>
+                    </div>
+                    <span class="cb-overview-circle cb-circle-emerald flex-shrink-0">
+                        <i class="bi bi-check2-circle"></i>
+                    </span>
+                </div>
+            </div>
+            <div sec:authorize="hasAnyRole('USER','MANAGER')" class="col-sm-6 col-lg-8 d-flex align-items-center justify-content-sm-end">
+                <a th:href="@{/orders/new}" class="cb-cta-sweep">
+                    <i class="bi bi-plus-circle"></i>
+                    <span>Đặt lịch làm khóa học</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- Khung bảng cố định chiều cao viewport, cuộn nội bộ + phân trang số -->
+        <div class="cb-card overflow-hidden cb-tx-history-card">
+            <div class="px-4 py-3 border-bottom flex-shrink-0">
+                <div class="d-flex flex-column flex-xl-row justify-content-between align-items-xl-center gap-3">
+                    <h2 class="h6 fw-bold mb-0">
+                        <i class="bi bi-check2-circle text-success me-2"></i>Danh sách khóa học đã hoàn thành
+                    </h2>
+
+                    <form th:action="@{/orders/completed}" method="get"
+                          class="d-flex flex-wrap gap-2 align-items-start" novalidate>
+                        <input th:if="${currentUser != null && currentUser.role.name() == 'MANAGER'}"
+                               type="hidden" name="scope" th:value="${selectedScope}"/>
+                        <div class="input-group input-group-sm" style="width: 240px;">
+                            <span class="input-group-text bg-white"><i class="bi bi-search text-secondary"></i></span>
+                            <input type="text" name="keyword" th:value="${keyword}" class="form-control"
+                                   autocomplete="off" data-suggest-type="orders" data-suggest-action="submit"
+                                   data-suggest-tab="COMPLETED" th:attr="data-suggest-scope=${selectedScope}"
+                                   placeholder="Tìm tên khóa học, mã đơn..." aria-label="Từ khóa tìm kiếm"/>
+                        </div>
+                        <div style="width: 145px;">
+                            <input type="date" name="fromDate" th:value="${fromDate}"
+                                   class="form-control form-control-sm" aria-label="Từ ngày" title="Từ ngày"/>
+                        </div>
+                        <div style="width: 145px;">
+                            <input type="date" name="toDate" th:value="${toDate}"
+                                   class="form-control form-control-sm"
+                                   th:classappend="${dateRangeError != null} ? 'is-invalid' : ''"
+                                   aria-label="Đến ngày" title="Đến ngày"/>
+                            <div class="invalid-feedback cb-field-error d-block"
+                                 th:if="${dateRangeError != null}" th:text="${dateRangeError}"></div>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-sm px-3">Lọc</button>
+                        <a th:if="${!#strings.isEmpty(keyword) || fromDate != null || toDate != null}"
+                           th:href="${currentUser != null && currentUser.role.name() == 'MANAGER'} ? @{/orders/completed(scope=${selectedScope})} : @{/orders/completed}"
+                           class="btn btn-outline-secondary btn-sm"
+                           title="Xóa bộ lọc">
+                            <i class="bi bi-arrow-counterclockwise"></i>
+                        </a>
+                    </form>
+                </div>
+            </div>
+
+            <div th:if="${orderPage.empty}" class="text-center py-5 text-secondary small">
+                <i class="bi bi-inbox fs-1 d-block mb-2 opacity-50"></i>
+                <span th:if="${#strings.isEmpty(keyword) && fromDate == null && toDate == null}">
+                    Chưa có khóa học nào đã hoàn thành.
+                </span>
+                <span th:if="${!#strings.isEmpty(keyword) || fromDate != null || toDate != null}">
+                    Không tìm thấy khóa học đã hoàn thành nào khớp bộ lọc hiện tại.
+                </span>
+            </div>
+
+            <div th:if="${!orderPage.empty}" class="table-responsive cb-tx-history-scroll"
+                 th:with="showCustomer=${currentUser != null && currentUser.staff && selectedScope != 'mine'}">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                    <tr>
+                        <th class="ps-4">Khóa học &amp; Mã đơn</th>
+                        <th th:if="${showCustomer}" class="text-nowrap">Khách hàng</th>
+                        <th class="text-nowrap">Tiến trình</th>
+                        <th class="text-nowrap">Thanh toán</th>
+                        <th class="text-nowrap">Giá tiền</th>
+                        <th class="text-end pe-4 text-nowrap">Hành động</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="order : ${orderPage.content}">
+                        <td class="ps-4 cb-course-cell">
+                            <a th:href="@{/orders/{id}(id=${order.id})}"
+                               class="fw-semibold text-dark text-decoration-none d-block text-truncate"
+                               th:title="${order.courseName}"
+                               th:text="${order.courseName}">Tên khóa học</a>
+                            <div class="small text-secondary mt-1 cb-num">
+                                <span class="text-primary fw-medium" th:text="${order.orderCode}">CB-20261217-ABCD</span>
+                                <span th:text="' · ' + ${@fmt.shortMethodLabel(order.loginMethod)}"> · Tài khoản Course</span>
+                            </div>
+                        </td>
+                        <td th:if="${showCustomer}">
+                            <div class="small fw-medium text-nowrap" th:text="${order.user.fullName}">Khách hàng</div>
+                            <small class="text-secondary d-block text-truncate" style="max-width: 170px;" th:text="${order.user.email}">email</small>
+                        </td>
+                        <td class="text-nowrap">
+                            <span class="cb-badge" th:classappend="${order.status.badgeClass}" th:text="${order.status.label}">Hoàn thành</span>
+                            <div class="cb-mini-progress cb-mini-progress-4"
+                                 th:title="'Chờ xử lý → Cần OTP → Đang làm → Hoàn thành'">
+                                <span class="cb-mini-step done"></span>
+                                <span class="cb-mini-step done"></span>
+                                <span class="cb-mini-step done"></span>
+                                <span class="cb-mini-step done"></span>
+                            </div>
+                        </td>
+                        <td class="text-nowrap">
+                            <span class="cb-badge" th:classappend="${order.paymentStatus.badgeClass}" th:text="${order.paymentStatus.label}">Đã thanh toán</span>
+                        </td>
+                        <td class="text-nowrap fw-semibold cb-price-amount cb-num small"
+                            th:text="${order.priceAmount != null ? @fmt.formatVnd(order.priceAmount) : 'Chưa cập nhật'}">40,000 VNĐ</td>
+                        <td class="text-end pe-4 text-nowrap">
+                            <a th:if="${order.paymentStatus.name() == 'UNPAID' && (!showCustomer)}"
+                               th:href="@{/orders/{id}(id=${order.id})} + '#vietqrSection'"
+                               class="btn btn-sm btn-success fw-semibold me-1">
+                                <i class="bi bi-qr-code me-1"></i>Thanh toán QR
+                            </a>
+                            <a th:href="@{/orders/{id}(id=${order.id})}"
+                               class="btn btn-sm btn-outline-secondary">
+                                Chi tiết
+                            </a>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div th:if="${orderPage.totalPages > 1}"
+                 class="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 px-4 py-3 border-top bg-light bg-opacity-50 flex-shrink-0"
+                 th:with="fromItem=${orderPage.number * orderPage.size + 1},
+                          toItem=${orderPage.number * orderPage.size + orderPage.numberOfElements},
+                          scopeParam=${currentUser != null && currentUser.role.name() == 'MANAGER' ? selectedScope : null}">
+                <small class="text-secondary cb-num">
+                    Hiển thị <strong th:text="${fromItem}">1</strong>–<strong th:text="${toItem}">10</strong>
+                    trên tổng <strong th:text="${orderPage.totalElements}">15</strong> khóa học
+                </small>
+                <nav aria-label="Phân trang khóa học đã hoàn thành">
+                    <ul class="pagination pagination-sm mb-0">
+                        <li class="page-item" th:classappend="${orderPage.first} ? 'disabled'">
+                            <a class="page-link"
+                               th:href="@{/orders/completed(scope=${scopeParam}, page=${orderPage.number - 1}, keyword=${#strings.isEmpty(keyword) ? null : keyword}, fromDate=${fromDate}, toDate=${toDate})}">
+                                Trước
+                            </a>
+                        </li>
+                        <li class="page-item"
+                            th:each="i : ${#numbers.sequence(0, orderPage.totalPages - 1)}"
+                            th:classappend="${i == orderPage.number} ? 'active'">
+                            <a class="page-link"
+                               th:text="${i + 1}"
+                               th:href="@{/orders/completed(scope=${scopeParam}, page=${i}, keyword=${#strings.isEmpty(keyword) ? null : keyword}, fromDate=${fromDate}, toDate=${toDate})}">1</a>
+                        </li>
+                        <li class="page-item" th:classappend="${orderPage.last} ? 'disabled'">
+                            <a class="page-link"
+                               th:href="@{/orders/completed(scope=${scopeParam}, page=${orderPage.number + 1}, keyword=${#strings.isEmpty(keyword) ? null : keyword}, fromDate=${fromDate}, toDate=${toDate})}">
+                                Sau
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        </div>
+    </main>
+</div>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

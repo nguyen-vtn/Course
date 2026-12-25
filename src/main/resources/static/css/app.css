@@ -59,6 +59,7 @@ body {
     display: flex;
     flex-direction: column;
     min-height: 100vh;
+    min-height: 100dvh;
 }
 
 a {
@@ -292,8 +293,10 @@ a:hover {
     transition: transform 160ms ease;
 }
 
-.cb-top-border-card:hover {
-    transform: translateY(-2px);
+@media (hover: hover) and (pointer: fine) {
+    .cb-top-border-card:hover {
+        transform: translateY(-2px);
+    }
 }
 
 .cb-top-amber { border-top-color: #F59E0B; }
@@ -1068,7 +1071,7 @@ textarea.form-control::placeholder {
 .cb-toast-info { border-left-color: #3B82F6; }
 
 .cb-copy-btn {
-    transition: all 150ms ease;
+    transition: transform 150ms var(--cb-ease-out), background-color 150ms ease, border-color 150ms ease, color 150ms ease;
     font-size: 0.76rem;
 }
 
@@ -1552,6 +1555,7 @@ textarea.form-control.is-invalid {
 
 .cb-auth-doodle-page {
     min-height: calc(100vh - 130px);
+    min-height: calc(100dvh - 130px);
     padding: 3rem 1rem 3.5rem;
     flex-grow: 1;
     display: flex;
@@ -2188,11 +2192,4 @@ textarea.form-control.is-invalid {
 [data-theme="dark"] .cb-pay-card.cb-pay-card-emerald.selected {
     background-color: rgba(16, 185, 129, 0.14);
     border-color: #34D399;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after {
-        transition-duration: 0.01ms !important;
-        animation-duration: 0.01ms !important;
-    }
 }

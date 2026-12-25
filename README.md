@@ -97,3 +97,13 @@ $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create
 - **Lộ trình bảo trì:**
   - Theo dõi và cập nhật các bản vá patch định kỳ trên nhánh `Spring Boot 4.2.x` để duy trì vá bảo mật cho Tomcat, `mssql-jdbc` và các thư viện transitive.
   - Chuyển `RateLimiterService` (hiện in-memory single-instance) sang Redis/Bucket4j nếu mở rộng chạy nhiều instance.
+
+---
+
+## 5. Giới hạn đã biết (Known Limitations)
+
+- **Rate limiting lưu trong bộ nhớ (`RateLimiterService`):** dùng `ConcurrentHashMap` in-memory (trần `10,000` key) — phù hợp 1 instance; bộ đếm mất khi khởi động lại và không đồng bộ giữa nhiều node (cần Redis/Bucket4j khi scale ngang).
+- **Quản lý schema DB thủ công (`database/course_booking_db.sql`):** chưa tích hợp Flyway/Liquibase; mọi thay đổi bảng/ràng buộc chạy tay trên SSMS và được Hibernate kiểm tra bằng `ddl-auto=validate`.
+- **Chưa có tác vụ dọn nền (`@Scheduled`):** `wallet_topup_requests` và đơn VietQR `UNPAID` bỏ dở hiện chỉ kiểm tra hết hạn theo kiểu lazy khi polling hoặc nhận webhook; mật khẩu khóa học mã hóa chưa tự xóa định kỳ sau khi đóng đơn.
+- **Lưu ảnh đại diện trên đĩa cục bộ (`uploads/avatars/`):** không tự đồng bộ khi chạy nhiều server (cần chuyển sang Object Storage như S3/R2 khi mở rộng).
+- **Khác biệt H2 test vs SQL Server thật:** bộ test tự động chạy trên H2 (`create-drop`) nên không kiểm chứng trực tiếp filtered unique index (`UX_payment_tx_sepay_tx_id`, `UX_wallet_tx_reference_code`) và các ràng buộc `CHECK` T-SQL; cần kiểm tra lại trên SQL Server thật mỗi khi đổi schema.

@@ -370,6 +370,8 @@
                             <div class="input-group input-group-sm" style="width: 240px;">
                                 <span class="input-group-text bg-white"><i class="bi bi-search text-secondary"></i></span>
                                 <input type="text" name="keyword" th:value="${keyword}" class="form-control"
+                                       autocomplete="off" data-suggest-type="orders" data-suggest-action="submit"
+                                       th:attr="data-suggest-scope=${selectedScope},data-suggest-tab=${selectedTab}"
                                        placeholder="Tìm khóa học, mã đơn, email..." aria-label="Từ khóa tìm kiếm"/>
                             </div>
                             <th:block th:if="${isHistoryTab}">
@@ -510,11 +512,13 @@
                     </div>
                 </div>
                 <div class="col">
-                    <div class="cb-top-border-card cb-top-emerald h-100">
+                    <a th:href="@{/dashboard(scope='mine', tab='COMPLETED')} + '#ordersSection'"
+                       class="cb-top-border-card cb-top-emerald cb-filter-card text-decoration-none d-block h-100"
+                       th:classappend="${selectedTab == 'COMPLETED'} ? 'active'">
                         <div class="small text-secondary fw-medium mb-1">Đã hoàn thành</div>
                         <div class="cb-mini-value text-success cb-num" th:text="${kpi.completedOrders}">0</div>
                         <div class="small text-secondary mt-1">Khóa học đã xử lý xong</div>
-                    </div>
+                    </a>
                 </div>
                 <div class="col">
                     <div class="cb-price-highlight h-100 d-flex flex-column justify-content-center">
@@ -674,6 +678,8 @@
                             <div class="input-group input-group-sm" style="width: 240px;">
                                 <span class="input-group-text bg-white"><i class="bi bi-search text-secondary"></i></span>
                                 <input type="text" name="keyword" th:value="${keyword}" class="form-control"
+                                       autocomplete="off" data-suggest-type="orders" data-suggest-action="submit"
+                                       th:attr="data-suggest-scope=${selectedScope},data-suggest-tab=${selectedTab}"
                                        placeholder="Tìm khóa học, mã đơn, email..." aria-label="Từ khóa tìm kiếm"/>
                             </div>
                             <th:block th:if="${isHistoryTab}">
@@ -699,6 +705,19 @@
                             </a>
                         </form>
                     </div>
+                </div>
+
+                <div th:if="${selectedTab == 'COMPLETED' && kpi.completedOrders > 0}"
+                     class="px-3 py-2 border-bottom d-flex justify-content-between align-items-center flex-wrap gap-2 small">
+                    <span class="text-secondary fw-medium">
+                        <i class="bi bi-check2-circle text-success me-1"></i>Khóa học đã hoàn thành
+                        (<strong class="cb-num text-success" th:text="${kpi.completedOrders}">0</strong>)
+                    </span>
+                    <a th:href="@{/orders/completed(scope=${selectedScope})}"
+                       class="btn btn-outline-primary btn-sm fw-semibold d-inline-flex align-items-center gap-1">
+                        <span>Xem thêm</span>
+                        <i class="bi bi-arrow-right"></i>
+                    </a>
                 </div>
 
                 <div class="table-responsive">
@@ -943,11 +962,13 @@
                     </div>
                 </div>
                 <div class="col">
-                    <div class="cb-top-border-card cb-top-emerald h-100">
+                    <a th:href="@{/dashboard(tab='COMPLETED')} + '#ordersSection'"
+                       class="cb-top-border-card cb-top-emerald cb-filter-card text-decoration-none d-block h-100"
+                       th:classappend="${selectedTab == 'COMPLETED'} ? 'active'">
                         <div class="small text-secondary fw-medium mb-1">Đã hoàn thành</div>
                         <div class="cb-mini-value text-success cb-num" th:text="${kpi.completedOrders}">0</div>
                         <div class="small text-secondary mt-1">Khóa học đã xử lý xong</div>
-                    </div>
+                    </a>
                 </div>
                 <div class="col">
                     <div class="cb-price-highlight h-100 d-flex flex-column justify-content-center">
@@ -1048,6 +1069,8 @@
                             <div class="input-group input-group-sm" style="width: 240px;">
                                 <span class="input-group-text bg-white"><i class="bi bi-search text-secondary"></i></span>
                                 <input type="text" name="keyword" th:value="${keyword}" class="form-control"
+                                       autocomplete="off" data-suggest-type="orders" data-suggest-action="submit"
+                                       th:attr="data-suggest-tab=${selectedTab}"
                                        placeholder="Tìm tên khóa học, mã đơn..." aria-label="Từ khóa tìm kiếm"/>
                             </div>
                             <th:block th:if="${isHistoryTab}">
@@ -1073,6 +1096,19 @@
                             </a>
                         </form>
                     </div>
+                </div>
+
+                <div th:if="${selectedTab == 'COMPLETED' && kpi.completedOrders > 0}"
+                     class="px-3 py-2 border-bottom d-flex justify-content-between align-items-center flex-wrap gap-2 small">
+                    <span class="text-secondary fw-medium">
+                        <i class="bi bi-check2-circle text-success me-1"></i>Khóa học đã hoàn thành
+                        (<strong class="cb-num text-success" th:text="${kpi.completedOrders}">0</strong>)
+                    </span>
+                    <a th:href="@{/orders/completed}"
+                       class="btn btn-outline-primary btn-sm fw-semibold d-inline-flex align-items-center gap-1">
+                        <span>Xem thêm</span>
+                        <i class="bi bi-arrow-right"></i>
+                    </a>
                 </div>
 
                 <!-- Trạng thái trống khi khách chưa từng có đơn nào -->

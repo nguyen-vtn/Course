@@ -29,6 +29,9 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @RequestMapping("/profile")
 public class ProfileController {
 
+    private static final int PROFILE_WALLET_PREVIEW_SIZE = 4;
+    private static final int FULL_WALLET_HISTORY_PAGE_SIZE = 15;
+
     private final ProfileService profileService;
     private final WalletService walletService;
 
@@ -43,8 +46,20 @@ public class ProfileController {
             @AuthenticationPrincipal CustomUserDetails currentUser,
             Model model) {
         User user = profileService.getCurrentUserEntity(currentUser.getId());
-        populateProfileModel(model, user, walletPage);
+        populateProfileModel(model, user);
         return "profile/index";
+    }
+
+    @GetMapping("/wallet-history")
+    public String showWalletHistory(
+            @RequestParam(defaultValue = "0") int page,
+            @AuthenticationPrincipal CustomUserDetails currentUser,
+            Model model) {
+        User user = profileService.getCurrentUserEntity(currentUser.getId());
+        model.addAttribute("user", user);
+        model.addAttribute("walletTxPage",
+                walletService.getUserTransactions(user.getId(), page, FULL_WALLET_HISTORY_PAGE_SIZE));
+        return "profile/wallet-history";
     }
 
     @PostMapping("/update")
@@ -58,7 +73,8 @@ public class ProfileController {
             User user = profileService.getCurrentUserEntity(currentUser.getId());
             model.addAttribute("user", user);
             model.addAttribute("changePasswordRequest", new ChangePasswordRequest());
-            model.addAttribute("walletTxPage", walletService.getUserTransactions(user.getId(), 0));
+            model.addAttribute("walletTxPage",
+                    walletService.getUserTransactions(user.getId(), 0, PROFILE_WALLET_PREVIEW_SIZE));
             return "profile/index";
         }
 
@@ -93,7 +109,8 @@ public class ProfileController {
             User user = profileService.getCurrentUserEntity(currentUser.getId());
             model.addAttribute("user", user);
             model.addAttribute("profileRequest", buildProfileDto(user));
-            model.addAttribute("walletTxPage", walletService.getUserTransactions(user.getId(), 0));
+            model.addAttribute("walletTxPage",
+                    walletService.getUserTransactions(user.getId(), 0, PROFILE_WALLET_PREVIEW_SIZE));
             return "profile/index";
         }
 
@@ -105,7 +122,8 @@ public class ProfileController {
             User user = profileService.getCurrentUserEntity(currentUser.getId());
             model.addAttribute("user", user);
             model.addAttribute("profileRequest", buildProfileDto(user));
-            model.addAttribute("walletTxPage", walletService.getUserTransactions(user.getId(), 0));
+            model.addAttribute("walletTxPage",
+                    walletService.getUserTransactions(user.getId(), 0, PROFILE_WALLET_PREVIEW_SIZE));
             return "profile/index";
         }
 
@@ -113,9 +131,10 @@ public class ProfileController {
         return "redirect:/profile";
     }
 
-    private void populateProfileModel(Model model, User user, int walletPage) {
+    private void populateProfileModel(Model model, User user) {
         model.addAttribute("user", user);
-        model.addAttribute("walletTxPage", walletService.getUserTransactions(user.getId(), walletPage));
+        model.addAttribute("walletTxPage",
+                walletService.getUserTransactions(user.getId(), 0, PROFILE_WALLET_PREVIEW_SIZE));
         if (!model.containsAttribute("profileRequest")) {
             model.addAttribute("profileRequest", buildProfileDto(user));
         }

@@ -110,7 +110,7 @@
          tabindex="-1"
          aria-labelledby="walletTopupModalLabel"
          aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title fw-bold d-flex align-items-center gap-2" id="walletTopupModalLabel">
@@ -142,8 +142,8 @@
                     </div>
 
                     <div id="topupLoadingBox" class="text-center py-4 text-secondary small">
-                        <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
-                        Đang tạo mã nạp ví VietQR...
+                        <div class="cb-hash-loader mx-auto mb-3" role="status" aria-hidden="true"></div>
+                        <div>Đang tạo mã nạp ví VietQR...</div>
                     </div>
 
                     <div id="topupContentBox" class="d-none">

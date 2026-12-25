@@ -4,6 +4,10 @@
 -- Hướng dẫn: Mở file này bằng SQL Server Management Studio (SSMS) và nhấn Execute (F5).
 -- =============================================================================
 
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
+GO
+
 IF DB_ID(N'CourseBookingDB') IS NULL
 BEGIN
     CREATE DATABASE CourseBookingDB;
@@ -11,6 +15,10 @@ END
 GO
 
 USE CourseBookingDB;
+GO
+
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
 GO
 
 -- =============================================================================
@@ -58,6 +66,7 @@ IF COL_LENGTH(N'dbo.users', N'balance') IS NULL
 BEGIN
     ALTER TABLE dbo.users ADD balance DECIMAL(18,2) NOT NULL CONSTRAINT DF_users_balance DEFAULT (0);
 END
+GO
 IF OBJECT_ID(N'dbo.CK_users_balance', N'C') IS NULL
 BEGIN
     ALTER TABLE dbo.users ADD CONSTRAINT CK_users_balance CHECK (balance >= 0);
@@ -462,17 +471,17 @@ BEGIN
     IF OBJECT_ID(N'dbo.CK_orders_price_amount', N'C') IS NULL
         ALTER TABLE dbo.course_orders ADD CONSTRAINT CK_orders_price_amount CHECK (price_amount IS NULL OR price_amount >= 0);
 
-    -- Cập nhật ràng buộc GOOGLE_ACCOUNT bắt buộc có email + mật khẩu + kênh liên hệ 2FA
-    IF OBJECT_ID(N'dbo.CK_orders_method_fields', N'C') IS NOT NULL
-        ALTER TABLE dbo.course_orders DROP CONSTRAINT CK_orders_method_fields;
-
-    ALTER TABLE dbo.course_orders WITH NOCHECK ADD CONSTRAINT CK_orders_method_fields CHECK (
-        course_email IS NOT NULL AND course_password_encrypted IS NOT NULL
-        AND (
-            login_method = N'COURSE_ACCOUNT'
-            OR (login_method = N'GOOGLE_ACCOUNT' AND (contact_zalo IS NOT NULL OR contact_fb_link IS NOT NULL))
-        )
-    );
+    -- Bổ sung ràng buộc GOOGLE_ACCOUNT (chỉ tạo nếu chưa có, dùng WITH CHECK để giữ trạng thái trusted)
+    IF OBJECT_ID(N'dbo.CK_orders_method_fields', N'C') IS NULL
+    BEGIN
+        ALTER TABLE dbo.course_orders WITH CHECK ADD CONSTRAINT CK_orders_method_fields CHECK (
+            course_email IS NOT NULL AND course_password_encrypted IS NOT NULL
+            AND (
+                login_method = N'COURSE_ACCOUNT'
+                OR (login_method = N'GOOGLE_ACCOUNT' AND (contact_zalo IS NOT NULL OR contact_fb_link IS NOT NULL))
+            )
+        );
+    END
 END
 GO
 
@@ -496,22 +505,12 @@ END
 GO
 
 -- =============================================================================
--- 8. LÀM SẠCH DỮ LIỆU MẪU & CHỈ SEED DUY NHẤT 1 TÀI KHOẢN ADMIN + GIÁ MẶC ĐỊNH
--- - Xóa sạch đơn hàng, lịch sử, audit log, OTP và các tài khoản mẫu cũ.
--- - Tài khoản ADMIN duy nhất: admin@coursebook.local / Admin@123456 (BCrypt cost 12)
+-- 8. SEED IDEMPOTENT: TÀI KHOẢN ADMIN MẶC ĐỊNH & GIÁ MẶC ĐỊNH MÔN COURSERA
+-- - An toàn khi chạy lại (idempotent): chỉ INSERT nếu chưa tồn tại, KHÔNG xóa hay ghi đè dữ liệu sẵn có.
+-- - Tài khoản ADMIN mặc định: admin@coursebook.local / Admin@123456 (BCrypt cost 12)
+--   (Lưu ý: Hãy đổi mật khẩu ngay sau lần đăng nhập đầu tiên trên môi trường thật.)
 -- - Giá mặc định môn Coursera: 40000 VNĐ
 -- =============================================================================
-DELETE FROM dbo.audit_logs;
-DELETE FROM dbo.payment_transactions;
-DELETE FROM dbo.wallet_topup_requests;
-DELETE FROM dbo.wallet_transactions;
-DELETE FROM dbo.order_status_history;
-DELETE FROM dbo.course_orders;
-DELETE FROM dbo.password_reset_otps;
-UPDATE dbo.system_settings SET updated_by = NULL;
-DELETE FROM dbo.users WHERE email <> N'admin@coursebook.local';
-GO
-
 IF NOT EXISTS (SELECT 1 FROM dbo.users WHERE email = N'admin@coursebook.local')
 BEGIN
     INSERT INTO dbo.users (full_name, email, password_hash, role, is_active)
@@ -522,15 +521,6 @@ BEGIN
         N'ADMIN',
         1
     );
-END
-ELSE
-BEGIN
-    UPDATE dbo.users
-    SET password_hash = N'$2a$12$.vV6KE2aTsNfOmsDu62KAOccuCzvOaPLJVglo5MZyaCY9Q7.gcMs.',
-        role = N'ADMIN',
-        is_active = 1,
-        updated_at = SYSDATETIME()
-    WHERE email = N'admin@coursebook.local';
 END
 GO
 

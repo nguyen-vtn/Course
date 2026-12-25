@@ -104,6 +104,7 @@ document.addEventListener("DOMContentLoaded", function () {
         }
         if (paidBanner) {
             paidBanner.classList.remove("d-none");
+            paidBanner.classList.add("cb-reveal");
         }
         if (typeof window.cbShowToast === "function") {
             window.cbShowToast("Đã nhận thanh toán VietQR! Đơn đã chuyển vào hàng đợi xử lý.", "success");
@@ -117,6 +118,7 @@ document.addEventListener("DOMContentLoaded", function () {
         }
         if (mismatchBanner) {
             mismatchBanner.classList.remove("d-none");
+            mismatchBanner.classList.add("cb-reveal");
         }
         if (mismatchTxCodeEl && data.mismatchTxCode) {
             mismatchTxCodeEl.textContent = data.mismatchTxCode;
@@ -195,7 +197,9 @@ document.addEventListener("DOMContentLoaded", function () {
             if (!orderId) {
                 return;
             }
-            simulateBtn.disabled = true;
+            const restoreSimulateBtn = typeof window.cbSetButtonLoading === "function"
+                ? window.cbSetButtonLoading(simulateBtn, "Đang giả lập...")
+                : (function () { simulateBtn.disabled = true; return function () { simulateBtn.disabled = false; }; })();
             try {
                 const headers = {
                     "Accept": "application/json",
@@ -215,7 +219,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 }
                 showPaidSuccessUi();
             } catch (err) {
-                simulateBtn.disabled = false;
+                restoreSimulateBtn();
                 if (typeof window.cbShowToast === "function") {
                     window.cbShowToast(err.message, "danger");
                 }
@@ -279,6 +283,7 @@ document.addEventListener("DOMContentLoaded", function () {
             passwordInput.type = "password";
             auditTimeEl.textContent = data.auditedAt || "";
             resultBox.classList.remove("d-none");
+            resultBox.classList.add("cb-reveal");
             setButtonIconAndText(revealBtn, "bi bi-shield-check", "Đã giải mã (có ghi Audit Log)");
         } catch (err) {
             errorBox.textContent = err.message;

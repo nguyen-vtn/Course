@@ -24,7 +24,7 @@
 </span>
 
 <header th:fragment="header" class="cb-navbar sticky-top">
-    <div class="container-fluid px-3 px-lg-4 py-2 d-flex align-items-center justify-content-between gap-3">
+    <div class="container-fluid cb-navbar-inner px-3 px-lg-4 py-2 d-flex align-items-center justify-content-between gap-3">
         <div class="d-flex align-items-center gap-2">
             <!-- Nút mở sidebar trên Mobile -->
             <button sec:authorize="isAuthenticated()"
@@ -49,7 +49,7 @@
                 <span th:replace="~{fragments/header :: brandLogo(38, 'nav')}"></span>
                 <span>
                     <span class="fw-bold d-block lh-1">CourseBook</span>
-                    <small class="text-secondary" style="font-size: 0.72rem;">Course Booking System</small>
+                    <small class="text-secondary d-none d-sm-block" style="font-size: 0.72rem;">Course Booking System</small>
                 </span>
             </a>
         </div>
@@ -65,6 +65,8 @@
                     <i class="bi bi-search"></i>
                 </span>
                 <input type="text" name="keyword" th:value="${keyword}" class="form-control border-start-0"
+                       autocomplete="off"
+                       th:attr="data-suggest-type=${currentUser != null && currentUser.admin ? 'audit' : 'orders'},data-suggest-action=${currentUser != null && currentUser.admin ? 'submit' : 'navigate'}"
                        th:placeholder="${currentUser != null && currentUser.admin} ? 'Tìm nhật ký, email, mã đơn, IP...' : 'Tìm nhanh đơn hàng, khóa học...'"
                        aria-label="Tìm kiếm nhanh"/>
             </div>

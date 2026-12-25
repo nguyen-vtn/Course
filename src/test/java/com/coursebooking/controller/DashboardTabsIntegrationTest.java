@@ -499,4 +499,59 @@ class DashboardTabsIntegrationTest {
             assertThat(historyList.get(2).getNote()).isEqualTo("Khách hàng khởi tạo đơn đặt lịch.");
         }
     }
+
+    @Test
+    void completedOrdersDedicatedPageAndSidebarLinksWork() throws Exception {
+        // 1. Chưa đăng nhập bị chuyển về /login
+        mockMvc.perform(get("/orders/completed"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login"));
+
+        // 2. Tạo 12 đơn COMPLETED và 1 đơn PENDING cho khách hiện tại
+        CourseOrder firstCompleted = null;
+        for (int i = 1; i <= 12; i++) {
+            CourseOrder o = createOrder(
+                    String.format("CB-CMP-%02d", i),
+                    String.format("Completed Course %02d", i),
+                    OrderStatus.COMPLETED,
+                    PaymentStatus.PAID);
+            if (i == 1) {
+                firstCompleted = o;
+            }
+        }
+        createOrder("CB-CMP-PEND", "Still Pending Course", OrderStatus.PENDING, PaymentStatus.UNPAID);
+        entityManager.clear();
+
+        // 3. Dashboard tab COMPLETED có nút "Xem thêm" -> /orders/completed và Sidebar có đủ 2 link mới
+        MvcResult dashCompleted = mockMvc.perform(get("/dashboard").with(user(customerDetails)).param("tab", "COMPLETED"))
+                .andExpect(status().isOk())
+                .andReturn();
+        String dashHtml = dashCompleted.getResponse().getContentAsString();
+        assertThat(dashHtml)
+                .contains("/profile/wallet-history")
+                .contains("Lịch sử số dư")
+                .contains("/orders/completed")
+                .contains("Khóa học đã hoàn thành")
+                .contains("Xem thêm");
+
+        // 4. Trang /orders/completed phân trang đúng (10 đơn/trang) và giữ link /orders/{id}
+        MvcResult page0 = mockMvc.perform(get("/orders/completed").with(user(customerDetails)).param("page", "0"))
+                .andExpect(status().isOk())
+                .andReturn();
+        String page0Main = extractMain(page0);
+        assertThat(page0Main)
+                .contains("Danh sách khóa học đã hoàn thành")
+                .contains("Chi tiết")
+                .contains("page=1")
+                .doesNotContain("CB-CMP-PEND");
+
+        MvcResult page1 = mockMvc.perform(get("/orders/completed").with(user(customerDetails)).param("page", "1"))
+                .andExpect(status().isOk())
+                .andReturn();
+        assertThat(extractMain(page1))
+                .contains("CB-CMP-01")
+                .contains("/orders/" + firstCompleted.getId())
+                .contains("Chi tiết")
+                .doesNotContain("CB-CMP-PEND");
+    }
 }

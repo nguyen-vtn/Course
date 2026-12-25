@@ -140,6 +140,44 @@ public class OrderController {
     }
 
     /**
+     * Trang đầy đủ danh sách khóa học đã hoàn thành (phân trang server-side, giữ nguyên phạm vi RBAC).
+     */
+    @GetMapping("/orders/completed")
+    public String completedOrders(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String scope,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
+            @RequestParam(defaultValue = "0") int page,
+            @AuthenticationPrincipal CustomUserDetails currentUser,
+            Model model) {
+        String selectedScope = (currentUser != null && currentUser.getRole().name().equals("MANAGER") && "mine".equalsIgnoreCase(scope))
+                ? "mine"
+                : "assigned";
+
+        String dateRangeError = null;
+        Page<CourseOrder> orderPage;
+        if (fromDate != null && toDate != null && fromDate.isAfter(toDate)) {
+            dateRangeError = "Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu.";
+            int pageSize = Math.min(appProperties.getPagination().getDefaultSize(), AppConstants.MAX_PAGE_SIZE);
+            orderPage = Page.empty(PageRequest.of(0, pageSize));
+        } else {
+            orderPage = orderService.getOrdersForDashboardTab(
+                    currentUser, DashboardTabService.TAB_COMPLETED, keyword, selectedScope, fromDate, toDate, page);
+        }
+
+        OrderKpiSummary kpi = orderService.getKpiSummary(currentUser, selectedScope);
+        model.addAttribute("orderPage", orderPage);
+        model.addAttribute("kpi", kpi);
+        model.addAttribute("keyword", keyword == null ? "" : keyword);
+        model.addAttribute("selectedScope", selectedScope);
+        model.addAttribute("fromDate", fromDate);
+        model.addAttribute("toDate", toDate);
+        model.addAttribute("dateRangeError", dateRangeError);
+        return "orders/completed";
+    }
+
+    /**
      * Endpoint đánh dấu đã xem một tab trên Dashboard (độc lập với chuông thông báo).
      */
     @PostMapping("/api/dashboard/tabs/mark-seen")

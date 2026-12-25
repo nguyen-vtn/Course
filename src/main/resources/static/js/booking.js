@@ -21,7 +21,13 @@ document.addEventListener("DOMContentLoaded", function () {
         const value = selected ? selected.value : "COURSE_ACCOUNT";
         const isGoogle = value === "GOOGLE_ACCOUNT";
 
+        const wasHidden = googlePanel.classList.contains("d-none");
         googlePanel.classList.toggle("d-none", !isGoogle);
+        if (isGoogle && wasHidden) {
+            googlePanel.classList.remove("cb-reveal");
+            void googlePanel.offsetWidth;
+            googlePanel.classList.add("cb-reveal");
+        }
 
         if (cardCourse) {
             cardCourse.classList.toggle("selected", !isGoogle);

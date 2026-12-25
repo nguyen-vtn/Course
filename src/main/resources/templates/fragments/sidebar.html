@@ -17,11 +17,17 @@
         <i class="bi bi-calendar-plus"></i>
         <span class="cb-nav-label">Đặt lịch làm course</span>
     </a>
+    <a th:href="@{/orders/completed}"
+       class="cb-nav-link"
+       th:classappend="${currentUri != null && currentUri.startsWith('/orders/completed') ? 'active' : ''}">
+        <i class="bi bi-check2-circle"></i>
+        <span class="cb-nav-label">Khóa học đã hoàn thành</span>
+    </a>
 
     <div class="cb-sidebar-heading mt-3">Tài khoản</div>
     <a th:href="@{/profile}"
        class="cb-nav-link"
-       th:classappend="${currentUri != null && currentUri.startsWith('/profile') ? 'active' : ''}">
+       th:classappend="${currentUri != null && currentUri.startsWith('/profile') && !currentUri.startsWith('/profile/wallet-history') ? 'active' : ''}">
         <i class="bi bi-person-circle"></i>
         <span class="cb-nav-label">Hồ sơ cá nhân</span>
     </a>
@@ -32,6 +38,12 @@
         <i class="bi bi-wallet2 text-success"></i>
         <span class="cb-nav-label">Nạp tiền vào ví</span>
     </button>
+    <a th:href="@{/profile/wallet-history}"
+       class="cb-nav-link"
+       th:classappend="${currentUri != null && currentUri.startsWith('/profile/wallet-history') ? 'active' : ''}">
+        <i class="bi bi-clock-history"></i>
+        <span class="cb-nav-label">Lịch sử số dư</span>
+    </a>
 
     <th:block sec:authorize="hasAnyRole('MANAGER','ADMIN')">
         <div class="cb-sidebar-heading mt-3">Cấu hình dịch vụ</div>

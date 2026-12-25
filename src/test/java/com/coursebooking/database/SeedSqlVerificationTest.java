@@ -14,9 +14,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Kiểm tra file script SQL duy nhất database/course_booking_db.sql:
- * - Đầy đủ 6 bảng (bao gồm system_settings).
- * - Làm sạch dữ liệu mẫu cũ (không còn admin@gmail.com, manager@gmail.com, user@gmail.com, đơn demo).
- * - Chỉ seed duy nhất 1 tài khoản ADMIN admin@coursebook.local với mật khẩu BCrypt(12) khớp "Admin@123456".
+ * - Đầy đủ 9 bảng và thiết lập SET ANSI_NULLS / SET QUOTED_IDENTIFIER cho SSMS & sqlcmd.
+ * - Idempotent: không còn câu lệnh DELETE FROM hay ghi đè mật khẩu admin khi chạy lại.
+ * - Không còn dữ liệu mẫu cũ (admin@gmail.com, manager@gmail.com, user@gmail.com, đơn demo).
+ * - Chỉ seed tài khoản ADMIN mặc định admin@coursebook.local với mật khẩu BCrypt(12) khớp "Admin@123456".
  * - Seed giá mặc định môn Coursera = 40000.
  */
 class SeedSqlVerificationTest {
@@ -41,21 +42,28 @@ class SeedSqlVerificationTest {
                 "paid_at",
                 "CONFIRM_PAYMENT",
                 "UPDATE_COURSE_PRICE",
-                "DELETE FROM dbo.audit_logs;",
-                "DELETE FROM dbo.order_status_history;",
-                "DELETE FROM dbo.course_orders;",
-                "DELETE FROM dbo.password_reset_otps;",
+                "SET ANSI_NULLS ON;",
+                "SET QUOTED_IDENTIFIER ON;",
+                "CREATE TABLE dbo.wallet_transactions",
+                "CREATE TABLE dbo.wallet_topup_requests",
+                "CREATE TABLE dbo.payment_transactions",
+                "IF NOT EXISTS (SELECT 1 FROM dbo.users WHERE email = N'admin@coursebook.local')",
+                "IF NOT EXISTS (SELECT 1 FROM dbo.system_settings WHERE setting_key = N'default_course_price')",
+                "WITH CHECK ADD CONSTRAINT CK_orders_method_fields",
                 "admin@coursebook.local",
                 "default_course_price",
                 "N'40000'"
         );
 
-        // Đảm bảo không còn dữ liệu mẫu cũ
+        // Đảm bảo không còn dữ liệu mẫu cũ, DELETE vô điều kiện, WITH NOCHECK hay ghi đè mật khẩu admin
         assertThat(sql).doesNotContain(
                 "admin@gmail.com",
                 "manager@gmail.com",
                 "user@gmail.com",
-                "CB-20261217-DEMO"
+                "CB-20261217-DEMO",
+                "DELETE FROM dbo.",
+                "WITH NOCHECK",
+                "UPDATE dbo.users"
         );
 
         // Kiểm tra BCrypt(12) hash trong SQL khớp chính xác với mật khẩu "Admin@123456"
@@ -66,7 +74,7 @@ class SeedSqlVerificationTest {
             hashes.add(hashMatcher.group(1));
         }
 
-        assertThat(hashes).isNotEmpty();
+        assertThat(hashes).hasSize(1);
         for (String hash : hashes) {
             assertThat(encoder.matches("Admin@123456", hash)).isTrue();
         }

@@ -67,6 +67,7 @@ public interface CourseOrderRepository extends JpaRepository<CourseOrder, Long> 
               AND (:keyword IS NULL OR :keyword = ''
                    OR LOWER(o.courseName) LIKE LOWER(CONCAT('%', :keyword, '%'))
                    OR LOWER(o.orderCode) LIKE LOWER(CONCAT('%', :keyword, '%'))
+                   OR LOWER(o.user.fullName) LIKE LOWER(CONCAT('%', :keyword, '%'))
                    OR LOWER(o.user.email) LIKE LOWER(CONCAT('%', :keyword, '%'))
                    OR (o.courseEmail IS NOT NULL AND LOWER(o.courseEmail) LIKE LOWER(CONCAT('%', :keyword, '%'))))
             """)
@@ -100,6 +101,7 @@ public interface CourseOrderRepository extends JpaRepository<CourseOrder, Long> 
               AND (:keyword IS NULL OR :keyword = ''
                    OR LOWER(o.courseName) LIKE LOWER(CONCAT('%', :keyword, '%'))
                    OR LOWER(o.orderCode) LIKE LOWER(CONCAT('%', :keyword, '%'))
+                   OR LOWER(o.user.fullName) LIKE LOWER(CONCAT('%', :keyword, '%'))
                    OR LOWER(o.user.email) LIKE LOWER(CONCAT('%', :keyword, '%'))
                    OR (o.courseEmail IS NOT NULL AND LOWER(o.courseEmail) LIKE LOWER(CONCAT('%', :keyword, '%'))))
             """)
