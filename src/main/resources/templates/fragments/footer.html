@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+<th:block th:fragment="footer">
+    <footer class="cb-footer">
+        <div class="container-fluid cb-footer-inner">
+            <a th:href="@{/}" class="cb-footer-brand text-decoration-none">
+                <span th:replace="~{fragments/header :: brandLogo(24, 'footer')}"></span>
+                <span class="fw-bold">CourseBook</span>
+            </a>
+            <span class="cb-footer-tagline">Đặt lịch hỗ trợ khóa học &middot; Bảo mật thông tin &middot; Thanh toán VietQR</span>
+            <div class="cb-footer-meta">
+                <a th:href="@{/}" class="cb-footer-link">Trang chủ</a>
+                <span class="text-secondary">&copy; 2026</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Modal Cài đặt giá môn Coursera bật tại chỗ cho MANAGER & ADMIN -->
+    <div sec:authorize="hasAnyRole('MANAGER','ADMIN')"
+         class="modal fade"
+         id="pricingModal"
+         tabindex="-1"
+         aria-labelledby="pricingModalLabel"
+         aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form th:action="@{/settings/pricing}" method="post" novalidate data-no-loading="true">
+                    <input type="hidden" name="fromModal" value="true"/>
+                    <input type="hidden" name="returnUrl" th:value="${currentUri}"/>
+
+                    <div class="modal-header">
+                        <h5 class="modal-title fw-bold d-flex align-items-center gap-2" id="pricingModalLabel">
+                            <i class="bi bi-tag-fill text-primary"></i>
+                            <span>Cài đặt giá môn Coursera</span>
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                    </div>
+
+                    <div class="modal-body">
+                        <div class="cb-price-highlight mb-3" th:if="${globalDefaultCoursePrice != null}">
+                            <div class="d-flex justify-content-between align-items-center gap-2">
+                                <span class="small fw-medium d-inline-flex align-items-center gap-1">
+                                    <i class="bi bi-tag-fill cb-price-icon"></i>
+                                    <span>Mức giá mặc định hiện tại</span>
+                                </span>
+                                <span class="h5 fw-bold cb-price-amount mb-0 cb-num"
+                                      th:text="${@fmt.formatVnd(globalDefaultCoursePrice)}">40,000 VNĐ</span>
+                            </div>
+                            <div class="small text-secondary mt-1" th:if="${globalPriceSettingMeta != null}">
+                                Cập nhật gần nhất:
+                                <strong th:text="${#temporals.format(globalPriceSettingMeta.updatedAt, 'dd/MM/yyyy HH:mm')}">18/12/2026</strong>
+                                <span th:if="${globalPriceSettingMeta.updatedBy != null}">
+                                    bởi <strong th:text="${globalPriceSettingMeta.updatedBy.fullName}">Admin</strong>
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="modalDefaultCoursePrice" class="form-label fw-semibold">
+                                Mức giá mới (VNĐ) <span class="text-danger">*</span>
+                            </label>
+                            <div class="input-group">
+                                <input type="text"
+                                       inputmode="numeric"
+                                       id="modalDefaultCoursePrice"
+                                       name="defaultCoursePrice"
+                                       class="form-control cb-num"
+                                       data-money="true"
+                                       data-min="1000"
+                                       data-max="9999999999"
+                                       required
+                                       th:value="${globalDefaultCoursePrice != null ? #numbers.formatDecimal(globalDefaultCoursePrice, 0, 'NONE', 0, 'POINT') : '40000'}"
+                                       placeholder="Ví dụ: 40000"/>
+                                <span class="input-group-text">VNĐ</span>
+                            </div>
+                            <div class="form-text">
+                                <i class="bi bi-shield-check text-success me-1"></i>Mọi lần thay đổi giá đều được lưu vào Nhật ký kiểm toán hệ thống.
+                            </div>
+                        </div>
+
+                        <div class="form-check">
+                            <input class="form-check-input"
+                                   type="checkbox"
+                                   id="modalApplyToUnpaidOrders"
+                                   name="applyToUnpaidOrders"
+                                   value="true"/>
+                            <label class="form-check-label small" for="modalApplyToUnpaidOrders">
+                                Đồng bộ mức giá mới cho các đơn <strong>chưa thanh toán</strong> đang mở
+                                <span class="text-secondary">(giữ nguyên mọi đơn đã thanh toán)</span>.
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+                        <button type="submit" class="btn btn-primary fw-semibold">
+                            <i class="bi bi-save me-1"></i>Lưu mức giá mới
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Nạp tiền vào ví tự động qua VietQR (SEVQR NAP...) dùng chung cho mọi tài khoản đăng nhập -->
+    <div sec:authorize="isAuthenticated()"
+         class="modal fade"
+         id="walletTopupModal"
+         tabindex="-1"
+         aria-labelledby="walletTopupModalLabel"
+         aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold d-flex align-items-center gap-2" id="walletTopupModalLabel">
+                        <i class="bi bi-wallet2 text-success"></i>
+                        <span>Nạp tiền vào ví qua VietQR</span>
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+
+                <div class="modal-body">
+                    <div id="topupErrorBox" class="alert alert-danger small d-none mb-3"></div>
+
+                    <div id="topupSuccessBanner" class="d-none text-center py-3">
+                        <div class="mb-2">
+                            <span class="cb-overview-circle cb-circle-emerald mx-auto" style="width: 56px; height: 56px; font-size: 1.6rem;">
+                                <i class="bi bi-check-lg"></i>
+                            </span>
+                        </div>
+                        <h6 class="h5 fw-bold text-success mb-1">Nạp tiền thành công!</h6>
+                        <p class="small text-secondary mb-2">
+                            Đã cộng <strong id="topupReceivedAmount" class="cb-price-amount cb-num">0 VNĐ</strong> vào ví của bạn.
+                        </p>
+                        <div class="small text-secondary mb-3">
+                            Số dư mới: <strong id="topupNewBalance" class="cb-price-amount cb-num">0 VNĐ</strong>
+                        </div>
+                        <button type="button" class="btn btn-success btn-sm px-4 fw-semibold" data-bs-dismiss="modal">
+                            Đóng
+                        </button>
+                    </div>
+
+                    <div id="topupLoadingBox" class="text-center py-4 text-secondary small">
+                        <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                        Đang tạo mã nạp ví VietQR...
+                    </div>
+
+                    <div id="topupContentBox" class="d-none">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 small px-3 py-2 mb-3 rounded-3 cb-sub-panel">
+                            <span class="d-inline-flex align-items-center gap-2 text-primary fw-medium">
+                                <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                                <span id="topupPollStatusText">Đang chờ xác nhận tự động...</span>
+                            </span>
+                            <span class="text-secondary cb-num text-nowrap">
+                                <i class="bi bi-clock me-1"></i><strong id="topupCountdownTimer">--:--</strong>
+                            </span>
+                        </div>
+
+                        <!-- Gợi ý số tiền nhanh (chỉ thêm ?amount= vào ảnh QR cho tiện quét; khách nhập số bất kỳ đều được cộng đúng thực nhận) -->
+                        <div class="d-flex flex-wrap justify-content-center gap-2 mb-3" role="group" aria-label="Gợi ý số tiền nạp">
+                            <button type="button" class="btn btn-sm btn-primary cb-topup-preset active" data-amount="">Tự nhập</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary cb-topup-preset" data-amount="40000">40,000đ</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary cb-topup-preset" data-amount="100000">100,000đ</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary cb-topup-preset" data-amount="200000">200,000đ</button>
+                        </div>
+
+                        <div class="text-center mb-3">
+                            <div class="cb-vietqr-frame">
+                                <img id="topupQrImg" src="" alt="Mã VietQR nạp ví" class="cb-vietqr-img"/>
+                            </div>
+                        </div>
+
+                        <dl class="row small mb-2 g-2 cb-sub-panel p-3 mx-0">
+                            <dt class="col-5 text-secondary">Ngân hàng</dt>
+                            <dd class="col-7 fw-semibold" id="topupBankName">-</dd>
+
+                            <dt class="col-5 text-secondary">Số tài khoản</dt>
+                            <dd class="col-7 d-flex align-items-center justify-content-between gap-2">
+                                <strong class="font-monospace cb-num" id="topupAccountNo">-</strong>
+                                <button type="button" id="btnCopyTopupAccount"
+                                        class="btn btn-light btn-sm py-0 px-2 border"
+                                        title="Sao chép số tài khoản">
+                                    <i class="bi bi-clipboard"></i>
+                                </button>
+                            </dd>
+
+                            <dt class="col-5 text-secondary">Chủ tài khoản</dt>
+                            <dd class="col-7 fw-medium" id="topupAccountName">-</dd>
+
+                            <dt class="col-5 text-secondary mb-0">Nội dung CK</dt>
+                            <dd class="col-7 d-flex align-items-center justify-content-between gap-2 mb-0">
+                                <strong class="font-monospace text-primary cb-num" id="topupAddInfo">-</strong>
+                                <button type="button" id="btnCopyTopupAddInfo"
+                                        class="btn btn-light btn-sm py-0 px-2 border"
+                                        title="Sao chép nội dung CK">
+                                    <i class="bi bi-clipboard"></i>
+                                </button>
+                            </dd>
+                        </dl>
+
+                        <p class="text-secondary small mb-0 text-center">
+                            Bạn có thể nhập số tiền bất kỳ trong app ngân hàng — hệ thống tự cộng đúng số tiền thực nhận qua SePay.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="modal-footer justify-content-between">
+                    <button type="button" id="btnTopupNewCode" class="btn btn-outline-secondary btn-sm">
+                        <i class="bi bi-arrow-clockwise me-1"></i>Tạo mã mới
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Đóng</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script th:src="@{/js/form-validation.js}"></script>
+    <script th:src="@{/js/app.js}"></script>
+    <script th:src="@{/js/password-toggle.js}"></script>
+</th:block>
+</body>
+</html>

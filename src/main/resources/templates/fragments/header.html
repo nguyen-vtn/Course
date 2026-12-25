@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+<!-- Fragment logo SVG cuốn sách mở lồng chữ N dùng đồng bộ cho Header, Sidebar và Auth -->
+<span th:fragment="brandLogo(size, gradId)" class="cb-brand-mark" th:style="'width:' + ${size} + 'px;height:' + ${size} + 'px;'">
+    <svg xmlns="http://www.w3.org/2000/svg"
+         th:attr="width=${size},height=${size}"
+         viewBox="0 0 40 40"
+         fill="none"
+         aria-hidden="true">
+        <defs>
+            <linearGradient th:id="'cbLogoGrad-' + ${gradId}" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#10B981"/>
+                <stop offset="55%" stop-color="#06B6D4"/>
+                <stop offset="100%" stop-color="#3B82F6"/>
+            </linearGradient>
+        </defs>
+        <rect width="40" height="40" rx="10" th:attr="fill='url(#cbLogoGrad-' + ${gradId} + ')'"/>
+        <path d="M7.5 13C12.5 13.4 16.8 14.8 20 17.2C23.2 14.8 27.5 13.4 32.5 13V26.8C27.5 26.8 23.2 28.4 20 31.4C16.8 28.4 12.5 26.8 7.5 26.8V13Z"
+              fill="#FFFFFF" fill-opacity="0.16" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M20 26.2V31.4" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+        <path d="M13.5 23.2V11.2L26.5 23.2V11.2" stroke="#FFFFFF" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+</span>
+
+<header th:fragment="header" class="cb-navbar sticky-top">
+    <div class="container-fluid px-3 px-lg-4 py-2 d-flex align-items-center justify-content-between gap-3">
+        <div class="d-flex align-items-center gap-2">
+            <!-- Nút mở sidebar trên Mobile -->
+            <button sec:authorize="isAuthenticated()"
+                    class="btn btn-outline-secondary btn-sm d-lg-none"
+                    type="button"
+                    data-bs-toggle="offcanvas"
+                    data-bs-target="#mobileSidebar"
+                    aria-label="Mở menu điều hướng">
+                <i class="bi bi-list fs-5"></i>
+            </button>
+            <!-- Nút thu gọn / mở rộng sidebar trên Desktop -->
+            <button sec:authorize="isAuthenticated()"
+                    id="btnSidebarCollapse"
+                    class="btn btn-light btn-sm border d-none d-lg-inline-flex align-items-center justify-content-center"
+                    type="button"
+                    title="Thu gọn / Mở rộng Sidebar"
+                    aria-label="Thu gọn hoặc mở rộng thanh bên">
+                <i class="bi bi-list fs-5"></i>
+            </button>
+
+            <a th:href="@{/}" class="d-flex align-items-center gap-2 text-decoration-none text-dark ms-1">
+                <span th:replace="~{fragments/header :: brandLogo(38, 'nav')}"></span>
+                <span>
+                    <span class="fw-bold d-block lh-1">CourseBook</span>
+                    <small class="text-secondary" style="font-size: 0.72rem;">Course Booking System</small>
+                </span>
+            </a>
+        </div>
+
+        <!-- Ô tìm kiếm nhanh ở Topbar (điều hướng đúng phạm vi quyền) -->
+        <form sec:authorize="isAuthenticated()"
+              th:action="${currentUser != null && currentUser.admin} ? @{/admin/audit-logs} : @{/dashboard}"
+              method="get"
+              novalidate
+              class="cb-topbar-search d-none d-md-flex flex-grow-1 mx-3">
+            <div class="input-group input-group-sm">
+                <span class="input-group-text bg-light border-end-0 text-secondary">
+                    <i class="bi bi-search"></i>
+                </span>
+                <input type="text" name="keyword" th:value="${keyword}" class="form-control border-start-0"
+                       th:placeholder="${currentUser != null && currentUser.admin} ? 'Tìm nhật ký, email, mã đơn, IP...' : 'Tìm nhanh đơn hàng, khóa học...'"
+                       aria-label="Tìm kiếm nhanh"/>
+            </div>
+        </form>
+
+        <nav class="d-flex align-items-center gap-2 gap-md-3">
+            <a th:href="@{/}" class="btn btn-link text-decoration-none text-secondary btn-sm d-none d-md-inline-flex">Trang chủ</a>
+
+            <!-- Công tắc chuyển đổi giao diện Sáng / Tối (Galahhad Day/Night Switch) -->
+            <label class="cb-theme-switch"
+                   id="btnThemeToggleLabel"
+                   title="Chuyển sang giao diện Tối">
+                <input type="checkbox"
+                       id="btnThemeToggle"
+                       class="cb-theme-switch__checkbox"
+                       role="switch"
+                       aria-label="Chuyển đổi giao diện Sáng hoặc Tối"/>
+                <span class="cb-theme-switch__container" aria-hidden="true">
+                    <span class="cb-theme-switch__clouds"></span>
+                    <span class="cb-theme-switch__stars-container">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 55" fill="none">
+                            <path fill-rule="evenodd" clip-rule="evenodd" d="M135.831 3.00688C135.055 3.85027 134.111 4.29946 133 4.35447C134.111 4.40947 135.055 4.85867 135.831 5.71123C136.607 6.55462 136.996 7.56303 136.996 8.72727C136.996 7.95722 137.172 7.25134 137.525 6.59129C137.886 5.93124 138.372 5.39954 138.98 5.00535C139.598 4.60199 140.268 4.39114 141 4.35447C139.88 4.2903 138.936 3.85027 138.16 3.00688C137.384 2.16348 136.996 1.16425 136.996 0C136.996 1.16425 136.607 2.16348 135.831 3.00688ZM31 23.3545C32.1114 23.2995 33.0551 22.8503 33.8313 22.0069C34.6075 21.1635 34.9956 20.1642 34.9956 19C34.9956 20.1642 35.3837 21.1635 36.1599 22.0069C36.9361 22.8503 37.8798 23.2903 39 23.3545C38.2679 23.3911 37.5976 23.602 36.9802 24.0053C36.3716 24.3995 35.8864 24.9312 35.5248 25.5913C35.172 26.2513 34.9956 26.9572 34.9956 27.7273C34.9956 26.563 34.6075 25.5546 33.8313 24.7112C33.0551 23.8587 32.1114 23.4095 31 23.3545ZM0 36.3545C1.11136 36.2995 2.05513 35.8503 2.83131 35.0069C3.6075 34.1635 3.99559 33.1642 3.99559 32C3.99559 33.1642 4.38368 34.1635 5.15987 35.0069C5.93605 35.8503 6.87982 36.2903 8 36.3545C7.26792 36.3911 6.59757 36.602 5.98015 37.0053C5.37155 37.3995 4.88644 37.9312 4.52481 38.5913C4.172 39.2513 3.99559 39.9572 3.99559 40.7273C3.99559 39.563 3.6075 38.5546 2.83131 37.7112C2.05513 36.8587 1.11136 36.4095 0 36.3545ZM56.8313 24.0069C56.0551 24.8503 55.1114 25.2995 54 25.3545C55.1114 25.4095 56.0551 25.8587 56.8313 26.7112C57.6075 27.5546 57.9956 28.563 57.9956 29.7273C57.9956 28.9572 58.172 28.2513 58.5248 27.5913C58.8864 26.9312 59.3716 26.3995 59.9802 26.0053C60.5976 25.602 61.2679 25.3911 62 25.3545C60.8798 25.2903 59.9361 24.8503 59.1599 24.0069C58.3837 23.1635 57.9956 22.1642 57.9956 21C57.9956 22.1642 57.6075 23.1635 56.8313 24.0069ZM81 25.3545C82.1114 25.2995 83.0551 24.8503 83.8313 24.0069C84.6075 23.1635 84.9956 22.1642 84.9956 21C84.9956 22.1642 85.3837 23.1635 86.1599 24.0069C86.9361 24.8503 87.8798 25.2903 89 25.3545C88.2679 25.3911 87.5976 25.602 86.9802 26.0053C86.3716 26.3995 85.8864 26.9312 85.5248 27.5913C85.172 28.2513 84.9956 28.9572 84.9956 29.7273C84.9956 28.563 84.6075 27.5546 83.8313 26.7112C83.0551 25.8587 82.1114 25.4095 81 25.3545ZM136 36.3545C137.111 36.2995 138.055 35.8503 138.831 35.0069C139.607 34.1635 139.996 33.1642 139.996 32C139.996 33.1642 140.384 34.1635 141.16 35.0069C141.936 35.8503 142.88 36.2903 144 36.3545C143.268 36.3911 142.598 36.602 141.98 37.0053C141.372 37.3995 140.886 37.9312 140.525 38.5913C140.172 39.2513 139.996 39.9572 139.996 40.7273C139.996 39.563 139.607 38.5546 138.831 37.7112C138.055 36.8587 137.111 36.4095 136 36.3545ZM101.831 49.0069C101.055 49.8503 100.111 50.2995 99 50.3545C100.111 50.4095 101.055 50.8587 101.831 51.7112C102.607 52.5546 102.996 53.563 102.996 54.7273C102.996 53.9572 103.172 53.2513 103.525 52.5913C103.886 51.9312 104.372 51.3995 104.98 51.0053C105.598 50.602 106.268 50.3911 107 50.3545C105.88 50.2903 104.936 49.8503 104.16 49.0069C103.384 48.1635 102.996 47.1642 102.996 46C102.996 47.1642 102.607 48.1635 101.831 49.0069Z" fill="currentColor"></path>
+                        </svg>
+                    </span>
+                    <span class="cb-theme-switch__circle-container">
+                        <span class="cb-theme-switch__sun-moon-container">
+                            <span class="cb-theme-switch__moon">
+                                <span class="cb-theme-switch__spot"></span>
+                                <span class="cb-theme-switch__spot"></span>
+                                <span class="cb-theme-switch__spot"></span>
+                            </span>
+                        </span>
+                    </span>
+                </span>
+            </label>
+
+            <!-- Khi chưa đăng nhập -->
+            <th:block sec:authorize="isAnonymous()">
+                <a th:href="@{/login}" class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-semibold">Đăng nhập</a>
+                <a th:href="@{/register}" class="cb-cta-sweep cb-cta-sweep-sm"><span>Tạo tài khoản</span></a>
+            </th:block>
+
+            <!-- Khi đã đăng nhập: Số dư ví + Chuông thông báo Dropdown theo Role + Avatar Dropdown -->
+            <th:block sec:authorize="isAuthenticated()">
+                <button th:if="${currentUserBalance != null}"
+                        type="button"
+                        class="cb-balance-pill d-inline-flex align-items-center gap-2"
+                        data-bs-toggle="modal"
+                        data-bs-target="#walletTopupModal"
+                        title="Bấm để nạp tiền vào ví">
+                    <span class="cb-balance-dot" aria-hidden="true"></span>
+                    <i class="bi bi-wallet2 cb-balance-icon"></i>
+                    <span class="small cb-balance-label d-none d-sm-inline">Số dư:</span>
+                    <strong class="small cb-balance-amount cb-num"
+                            th:text="${@fmt.formatVnd(currentUserBalance)}">0 VNĐ</strong>
+                    <span class="cb-balance-plus" aria-hidden="true"><i class="bi bi-plus"></i></span>
+                </button>
+
+                <div class="dropdown" id="notificationDropdownWrap">
+                    <button id="notificationDropdownBtn"
+                            type="button"
+                            class="btn btn-light btn-sm border position-relative d-inline-flex align-items-center justify-content-center"
+                            data-bs-toggle="dropdown"
+                            aria-expanded="false"
+                            aria-label="Mở thông báo">
+                        <i class="bi bi-bell"></i>
+                        <span th:if="${notificationSummary != null && notificationSummary.badgeCount > 0}"
+                              id="notificationBellBadge"
+                              class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger cb-notif-badge"
+                              th:text="${notificationSummary.badgeCount > 9 ? '9+' : notificationSummary.badgeCount}">1</span>
+                    </button>
+
+                    <div class="dropdown-menu dropdown-menu-end shadow cb-notif-dropdown border"
+                         aria-labelledby="notificationDropdownBtn">
+                        <div class="px-3 py-2 border-bottom d-flex justify-content-between align-items-center gap-2">
+                            <span class="fw-bold small">Thông báo của bạn</span>
+                            <span id="notificationHeaderStatus"
+                                  th:class="${notificationSummary != null && notificationSummary.badgeCount > 0} ? 'badge rounded-pill text-bg-danger' : 'cb-readonly-badge'"
+                                  th:text="${notificationSummary != null && notificationSummary.badgeCount > 0} ? (${notificationSummary.badgeCount} + ' chưa xem') : 'Đã xem tất cả'">Đã xem tất cả</span>
+                        </div>
+
+                        <div class="cb-notif-list">
+                            <div th:if="${notificationSummary == null || #lists.isEmpty(notificationSummary.items)}"
+                                 class="px-3 py-4 text-center text-secondary small">
+                                <i class="bi bi-bell-slash d-block fs-5 mb-1"></i>
+                                Hiện chưa có thông báo mới nào.
+                            </div>
+
+                            <th:block th:if="${notificationSummary != null}">
+                                <a th:each="item : ${notificationSummary.items}"
+                                   th:href="@{${item.targetUrl}}"
+                                   class="cb-notif-item text-decoration-none"
+                                   th:classappend="${item.unread} ? 'cb-notif-item-unread' : ''">
+                                    <span class="cb-notif-icon">
+                                        <i class="bi" th:classappend="${item.iconClass + ' ' + item.toneClass}"></i>
+                                    </span>
+                                    <div class="cb-notif-body">
+                                        <div class="d-flex justify-content-between align-items-start gap-2">
+                                            <span class="small fw-semibold lh-sm cb-notif-title" th:text="${item.title}">Tiêu đề</span>
+                                            <span th:if="${item.unread}" class="cb-notif-unread-dot" aria-label="Chưa xem"></span>
+                                        </div>
+                                        <div class="small text-secondary mt-1 cb-notif-msg" th:text="${item.message}">Nội dung</div>
+                                        <div class="text-secondary mt-1" style="font-size: 0.7rem;" th:text="${item.relativeTime}">Vừa xong</div>
+                                    </div>
+                                </a>
+                            </th:block>
+                        </div>
+
+                        <div class="px-3 py-2 border-top text-center">
+                            <a th:href="@{${notificationSummary != null ? notificationSummary.viewAllUrl : '/dashboard'}}"
+                               class="small fw-semibold text-decoration-none">
+                                Xem tất cả <i class="bi bi-arrow-right ms-1"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="dropdown border-start ps-2 ps-sm-3">
+                    <button class="btn btn-link text-decoration-none text-dark p-1 cb-profile-trigger rounded-3 d-flex align-items-center gap-2 dropdown-toggle"
+                            type="button"
+                            id="userDropdownMenu"
+                            data-bs-toggle="dropdown"
+                            aria-expanded="false">
+                        <img th:if="${currentUser != null && currentUser.avatarPath != null}"
+                             th:src="@{${currentUser.avatarPath}}"
+                             alt="Avatar"
+                             class="cb-avatar-sm"/>
+                        <span th:if="${currentUser != null && currentUser.avatarPath == null}"
+                              class="cb-avatar-sm cb-avatar-fallback"
+                              th:text="${currentUser.initials}">U</span>
+                        <div class="text-start d-none d-sm-block">
+                            <div class="fw-semibold small lh-sm" th:text="${currentUser != null ? currentUser.fullName : ''}">Người dùng</div>
+                            <span class="cb-badge py-0 px-2"
+                                  th:if="${currentUser != null}"
+                                  th:classappend="${currentUser.role.badgeClass}"
+                                  th:text="${@fmt.shortRoleLabel(currentUser.role)}">Khách hàng</span>
+                        </div>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow-sm border" aria-labelledby="userDropdownMenu">
+                        <li>
+                            <a class="dropdown-item d-flex align-items-center gap-2" th:href="@{/profile}">
+                                <i class="bi bi-person-circle text-primary"></i>
+                                <span>Hồ sơ cá nhân</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item d-flex align-items-center gap-2" th:href="@{/dashboard}">
+                                <i class="bi bi-speedometer2 text-primary"></i>
+                                <span>Bảng điều khiển</span>
+                            </a>
+                        </li>
+                        <li><hr class="dropdown-divider"/></li>
+                        <li>
+                            <form th:action="@{/logout}" method="post" class="m-0" novalidate data-skip-validation="true">
+                                <button type="submit" class="dropdown-item text-danger d-flex align-items-center gap-2">
+                                    <i class="bi bi-box-arrow-right"></i>
+                                    <span>Đăng xuất</span>
+                                </button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Nút Đăng xuất tròn đỏ mở rộng nhanh trên Topbar (hiển thị cả ở trang chủ không có sidebar) -->
+                <form th:action="@{/logout}" method="post" class="m-0 d-none d-md-inline-flex" novalidate data-skip-validation="true" data-no-loading="true">
+                    <button type="submit" class="cb-logout-btn cb-logout-btn-sm" aria-label="Đăng xuất" title="Đăng xuất">
+                        <span class="cb-logout-sign" aria-hidden="true">
+                            <svg viewBox="0 0 512 512">
+                                <path d="M377.9 105.9L500.7 228.7c7.2 7.2 11.3 17.1 11.3 27.3s-4.1 20.1-11.3 27.3L377.9 406.1c-6.4 6.4-15 9.9-24 9.9c-18.7 0-33.9-15.2-33.9-33.9l0-62.1-128 0c-17.7 0-32-14.3-32-32l0-64c0-17.7 14.3-32 32-32l128 0 0-62.1c0-18.7 15.2-33.9 33.9-33.9c9 0 17.6 3.6 24 9.9zM160 96L96 96c-17.7 0-32 14.3-32 32l0 256c0 17.7 14.3 32 32 32l64 0c17.7 0 32 14.3 32 32s-14.3 32-32 32l-64 0c-53 0-96-43-96-96L0 128C0 75 43 32 96 32l64 0c17.7 0 32 14.3 32 32s-14.3 32-32 32z"></path>
+                            </svg>
+                        </span>
+                        <span class="cb-logout-text">Đăng xuất</span>
+                    </button>
+                </form>
+            </th:block>
+        </nav>
+    </div>
+</header>
+</body>
+</html>

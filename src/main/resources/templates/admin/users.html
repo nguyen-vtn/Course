@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head th:replace="~{fragments/head :: head('Quản lý tài khoản')}"></head>
+<body>
+<header th:replace="~{fragments/header :: header}"></header>
+
+<!-- Fragment bảng dùng chung cho cả 3 nhóm vai trò lẫn chế độ 1 tab riêng -->
+<div th:fragment="userTable(users)" class="table-responsive cb-users-table-wrap">
+    <table class="table table-hover align-middle mb-0 cb-users-table">
+        <thead>
+        <tr>
+            <th class="ps-3 cb-col-user">Tên &amp; Email</th>
+            <th class="text-nowrap cb-col-balance">Số dư ví</th>
+            <th class="text-nowrap cb-col-status">Trạng thái</th>
+            <th class="text-nowrap cb-col-date">Ngày tạo</th>
+            <th class="text-end pe-3 text-nowrap cb-col-actions">Thao tác</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="u : ${users}">
+            <td class="ps-3">
+                <div class="d-flex align-items-center gap-2 min-width-0">
+                    <img th:if="${u.avatarPath != null}"
+                         th:src="@{${u.avatarPath}}"
+                         alt="Avatar"
+                         class="cb-avatar-sm"/>
+                    <span th:if="${u.avatarPath == null}"
+                          class="cb-avatar-sm cb-avatar-fallback"
+                          th:classappend="${u.role.name() == 'ADMIN'} ? 'cb-avatar-admin' : (${u.role.name() == 'MANAGER'} ? 'cb-avatar-manager' : 'cb-avatar-user')"
+                          th:text="${#strings.toUpperCase(#strings.substring(u.fullName, 0, 1))}">U</span>
+                    <div class="min-width-0 flex-grow-1">
+                        <div class="d-flex align-items-center gap-1 flex-wrap">
+                            <span class="fw-semibold small text-truncate" th:text="${u.fullName}">Họ tên</span>
+                            <i th:if="${u.role.name() == 'ADMIN'}"
+                               class="bi bi-shield-lock-fill cb-text-violet small"
+                               title="Quản trị viên"></i>
+                        </div>
+                        <small class="text-secondary d-block text-truncate" th:text="${u.email}">email@gmail.com</small>
+                    </div>
+                </div>
+            </td>
+            <td class="text-nowrap small fw-semibold cb-price-amount cb-num"
+                th:text="${@fmt.formatVnd(u.balance)}">0 VNĐ</td>
+            <td class="text-nowrap">
+                <span th:if="${u.active}" class="cb-badge badge-completed">Hoạt động</span>
+                <span th:if="${!u.active}" class="cb-badge badge-cancelled">Đã khóa</span>
+            </td>
+            <td class="small text-secondary text-nowrap cb-num"
+                th:text="${#temporals.format(u.createdAt, 'dd/MM/yyyy')}">19/12/2026</td>
+            <td class="text-end pe-3 text-nowrap">
+                <div class="d-inline-flex align-items-center gap-2 justify-content-end">
+                    <button type="button"
+                            class="btn btn-sm btn-outline-success cb-open-adjust-wallet"
+                            data-bs-toggle="modal"
+                            data-bs-target="#adjustWalletModal"
+                            th:attr="data-user-id=${u.id},
+                                     data-user-name=${u.fullName},
+                                     data-user-email=${u.email},
+                                     data-user-balance=${@fmt.formatVnd(u.balance)},
+                                     data-user-balance-raw=${u.balance != null ? #numbers.formatDecimal(u.balance, 0, 'NONE', 0, 'POINT') : '0'}">
+                        <i class="bi bi-wallet2 me-1"></i>Điều chỉnh ví
+                    </button>
+                    <button type="button"
+                            class="btn btn-sm btn-outline-secondary cb-open-wallet-history"
+                            data-bs-toggle="modal"
+                            data-bs-target="#walletHistoryModal"
+                            title="Xem lịch sử biến động số dư"
+                            aria-label="Xem lịch sử biến động số dư"
+                            th:attr="data-user-id=${u.id},
+                                     data-user-name=${u.fullName},
+                                     data-user-email=${u.email},
+                                     data-user-balance=${@fmt.formatVnd(u.balance)},
+                                     data-user-balance-raw=${u.balance != null ? #numbers.formatDecimal(u.balance, 0, 'NONE', 0, 'POINT') : '0'}">
+                        <i class="bi bi-clock-history"></i>
+                    </button>
+
+                    <span th:if="${u.role.name() == 'ADMIN'}" class="small text-secondary ms-1">
+                        <i class="bi bi-lock-fill me-1"></i>Được bảo vệ
+                    </span>
+
+                    <!-- Menu ⋮ gọn cho thao tác phân quyền & khóa/mở khóa -->
+                    <div th:if="${u.role.name() != 'ADMIN'}" class="dropdown d-inline-block">
+                        <button type="button"
+                                class="btn btn-sm btn-light border px-2"
+                                data-bs-toggle="dropdown"
+                                aria-expanded="false"
+                                aria-label="Tác vụ tài khoản"
+                                title="Quản lý tài khoản">
+                            <i class="bi bi-three-dots-vertical"></i>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end shadow-sm border">
+                            <li>
+                                <button type="button"
+                                        class="dropdown-item d-flex align-items-center gap-2 cb-open-change-role"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#changeRoleModal"
+                                        th:attr="data-user-id=${u.id},
+                                                 data-user-name=${u.fullName},
+                                                 data-user-email=${u.email},
+                                                 data-current-role=${u.role.name()},
+                                                 data-current-role-label=${@fmt.shortRoleLabel(u.role)}">
+                                    <i class="bi bi-person-gear text-primary"></i>
+                                    <span>Đổi vai trò</span>
+                                </button>
+                            </li>
+                            <li><hr class="dropdown-divider"/></li>
+                            <li>
+                                <button type="button"
+                                        class="dropdown-item d-flex align-items-center gap-2 cb-open-toggle-status"
+                                        th:classappend="${u.active} ? 'text-danger' : 'text-success'"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#confirmUserActionModal"
+                                        th:attr="data-user-id=${u.id},
+                                                 data-user-name=${u.fullName},
+                                                 data-user-email=${u.email},
+                                                 data-is-active=${u.active}">
+                                    <i class="bi" th:classappend="${u.active} ? 'bi-lock-fill' : 'bi-unlock-fill'"></i>
+                                    <span th:text="${u.active} ? 'Khóa tài khoản' : 'Mở khóa tài khoản'">Khóa tài khoản</span>
+                                </button>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</div>
+
+<div class="cb-app-shell">
+    <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
+
+    <main class="cb-main-content">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+            <div>
+                <h1 class="h4 fw-bold mb-1">Quản lý tài khoản &amp; Phân quyền</h1>
+                <p class="text-secondary small mb-0">
+                    Tách bạch Quản trị viên, Quản lý và Khách hàng; quản lý số dư ví, phân quyền và trạng thái hoạt động.
+                </p>
+            </div>
+            <button type="button" class="cb-cta-sweep align-self-start"
+                    data-bs-toggle="modal" data-bs-target="#createUserModal">
+                <i class="bi bi-person-plus"></i>
+                <span>Tạo tài khoản mới</span>
+            </button>
+        </div>
+
+        <div th:replace="~{fragments/alerts :: alerts}"></div>
+
+        <!-- 4 thẻ tóm tắt nhỏ gọn ở trên cùng (bấm để lọc nhanh) -->
+        <div class="row row-cols-2 row-cols-xl-4 g-3 mb-4">
+            <div class="col">
+                <a th:href="@{/admin/users}"
+                   class="cb-top-border-card cb-filter-card cb-top-slate h-100 d-block text-decoration-none"
+                   th:classappend="${selectedRole == null} ? 'active'">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="small text-secondary fw-medium">Tổng tài khoản</span>
+                        <i class="bi bi-people-fill small text-secondary"></i>
+                    </div>
+                    <div class="cb-mini-value cb-num" th:text="${userStats.totalUsers}">0</div>
+                    <div class="small text-danger mt-1 cb-num" th:if="${userStats.lockedTotal > 0}"
+                         th:text="${userStats.lockedTotal} + ' đang bị khóa'"></div>
+                    <div class="small text-secondary mt-1" th:if="${userStats.lockedTotal == 0}">Tất cả đang hoạt động</div>
+                </a>
+            </div>
+            <div class="col">
+                <a th:href="@{/admin/users(role='ADMIN')}"
+                   class="cb-top-border-card cb-filter-card cb-top-violet h-100 d-block text-decoration-none"
+                   th:classappend="${selectedRole != null && selectedRole.name() == 'ADMIN'} ? 'active'">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="small text-secondary fw-medium">Quản trị viên</span>
+                        <i class="bi bi-shield-lock-fill small cb-text-violet"></i>
+                    </div>
+                    <div class="cb-mini-value cb-text-violet cb-num" th:text="${userStats.adminCount}">0</div>
+                    <div class="small text-secondary mt-1">Được bảo vệ hệ thống</div>
+                </a>
+            </div>
+            <div class="col">
+                <a th:href="@{/admin/users(role='MANAGER')}"
+                   class="cb-top-border-card cb-filter-card cb-top-blue h-100 d-block text-decoration-none"
+                   th:classappend="${selectedRole != null && selectedRole.name() == 'MANAGER'} ? 'active'">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="small text-secondary fw-medium">Quản lý</span>
+                        <i class="bi bi-person-badge-fill small text-primary"></i>
+                    </div>
+                    <div class="cb-mini-value text-primary cb-num" th:text="${userStats.managerCount}">0</div>
+                    <div class="small text-danger mt-1 cb-num" th:if="${userStats.lockedManagers > 0}"
+                         th:text="${userStats.lockedManagers} + ' đang bị khóa'"></div>
+                    <div class="small text-secondary mt-1" th:if="${userStats.lockedManagers == 0}">Xử lý đơn &amp; thu QR</div>
+                </a>
+            </div>
+            <div class="col">
+                <a th:href="@{/admin/users(role='USER')}"
+                   class="cb-top-border-card cb-filter-card cb-top-cyan h-100 d-block text-decoration-none"
+                   th:classappend="${selectedRole != null && selectedRole.name() == 'USER'} ? 'active'">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="small text-secondary fw-medium">Khách hàng</span>
+                        <i class="bi bi-person-fill small cb-text-cyan"></i>
+                    </div>
+                    <div class="cb-mini-value cb-text-cyan cb-num" th:text="${userStats.customerCount}">0</div>
+                    <div class="small text-danger mt-1 cb-num" th:if="${userStats.lockedCustomers > 0}"
+                         th:text="${userStats.lockedCustomers} + ' đang bị khóa'"></div>
+                    <div class="small text-secondary mt-1" th:if="${userStats.lockedCustomers == 0}">Đặt lịch &amp; theo dõi đơn</div>
+                </a>
+            </div>
+        </div>
+
+        <!-- Khối Tab phân tách vai trò + Thanh lọc gọn (bỏ dropdown vai trò trùng lặp) -->
+        <div class="cb-card p-3 mb-4 d-flex flex-column gap-3">
+            <nav class="cb-glider-tabs align-self-start" aria-label="Phân tách theo vai trò">
+                <span class="cb-glider" aria-hidden="true"></span>
+                <a th:href="@{/admin/users(keyword=${#strings.isEmpty(keyword) ? null : keyword}, active=${selectedActive})}"
+                   class="cb-glider-tab"
+                   th:classappend="${selectedRole == null} ? 'active'">
+                    <span>Tất cả</span>
+                    <span class="cb-tab-count cb-tab-count-neutral" th:text="${userStats.totalUsers}">0</span>
+                </a>
+                <a th:href="@{/admin/users(role='ADMIN', keyword=${#strings.isEmpty(keyword) ? null : keyword}, active=${selectedActive})}"
+                   class="cb-glider-tab"
+                   th:classappend="${selectedRole != null && selectedRole.name() == 'ADMIN'} ? 'active'">
+                    <span>Quản trị viên</span>
+                    <span class="cb-tab-count cb-tab-count-neutral" th:text="${userStats.adminCount}">0</span>
+                </a>
+                <a th:href="@{/admin/users(role='MANAGER', keyword=${#strings.isEmpty(keyword) ? null : keyword}, active=${selectedActive})}"
+                   class="cb-glider-tab"
+                   th:classappend="${selectedRole != null && selectedRole.name() == 'MANAGER'} ? 'active'">
+                    <span>Quản lý</span>
+                    <span class="cb-tab-count cb-tab-count-neutral" th:text="${userStats.managerCount}">0</span>
+                </a>
+                <a th:href="@{/admin/users(role='USER', keyword=${#strings.isEmpty(keyword) ? null : keyword}, active=${selectedActive})}"
+                   class="cb-glider-tab"
+                   th:classappend="${selectedRole != null && selectedRole.name() == 'USER'} ? 'active'">
+                    <span>Khách hàng</span>
+                    <span class="cb-tab-count cb-tab-count-neutral" th:text="${userStats.customerCount}">0</span>
+                </a>
+            </nav>
+
+            <form th:action="@{/admin/users}" method="get" class="row g-2 align-items-center" novalidate>
+                <input type="hidden" name="role" th:if="${selectedRole != null}" th:value="${selectedRole.name()}"/>
+                <div class="col-12 col-md-6">
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text bg-white"><i class="bi bi-search text-secondary"></i></span>
+                        <input type="text" name="keyword" th:value="${keyword}" class="form-control"
+                               placeholder="Tìm theo họ tên hoặc email..."/>
+                    </div>
+                </div>
+                <div class="col-12 col-sm-7 col-md-4">
+                    <select name="active" class="form-select form-select-sm" aria-label="Lọc theo trạng thái">
+                        <option value="">Tất cả trạng thái</option>
+                        <option value="true" th:selected="${selectedActive != null && selectedActive}">Hoạt động</option>
+                        <option value="false" th:selected="${selectedActive != null && !selectedActive}">Đã khóa</option>
+                    </select>
+                </div>
+                <div class="col-12 col-sm-5 col-md-2 d-flex gap-2 justify-content-md-end">
+                    <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">Lọc</button>
+                    <a th:href="@{/admin/users(role=${selectedRole != null ? selectedRole.name() : null})}"
+                       class="btn btn-outline-secondary btn-sm">Đặt lại</a>
+                </div>
+            </form>
+        </div>
+
+        <!-- CHẾ ĐỘ TAB "TẤT CẢ": Tách 3 khối riêng theo thứ tự quyền hạn -->
+        <th:block th:if="${isGroupedView}">
+            <div th:if="${allGroupsEmpty}" class="cb-card text-center py-5 text-secondary">
+                <i class="bi bi-people fs-2 d-block mb-2 opacity-50"></i>
+                <div class="mb-2">Không tìm thấy tài khoản nào khớp bộ lọc hiện tại.</div>
+                <a th:href="@{/admin/users}" class="btn btn-outline-secondary btn-sm">Xóa bộ lọc</a>
+            </div>
+
+            <!-- Khối 1: Quản trị viên -->
+            <section th:if="${!adminGroupPage.empty}" class="cb-card mb-4">
+                <div class="px-3 py-2 border-bottom d-flex justify-content-between align-items-center cb-role-section-header cb-role-section-admin">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="bi bi-shield-lock-fill cb-text-violet"></i>
+                        <h2 class="h6 fw-bold mb-0">Quản trị viên</h2>
+                        <span class="cb-badge badge-role-admin py-0 px-2 cb-num" th:text="${adminGroupPage.totalElements}">1</span>
+                    </div>
+                </div>
+                <div th:replace="~{admin/users :: userTable(${adminGroupPage.content})}"></div>
+            </section>
+
+            <!-- Khối 2: Quản lý -->
+            <section th:if="${!managerGroupPage.empty}" class="cb-card mb-4">
+                <div class="px-3 py-2 border-bottom d-flex justify-content-between align-items-center cb-role-section-header cb-role-section-manager">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="bi bi-person-badge-fill text-primary"></i>
+                        <h2 class="h6 fw-bold mb-0">Quản lý</h2>
+                        <span class="cb-badge badge-role-manager py-0 px-2 cb-num" th:text="${managerGroupPage.totalElements}">0</span>
+                    </div>
+                    <a th:if="${managerGroupPage.totalElements > managerGroupPage.numberOfElements}"
+                       th:href="@{/admin/users(role='MANAGER', keyword=${#strings.isEmpty(keyword) ? null : keyword}, active=${selectedActive})}"
+                       class="small fw-semibold">
+                        Xem tất cả <span th:text="${managerGroupPage.totalElements}"></span> <i class="bi bi-arrow-right"></i>
+                    </a>
+                </div>
+                <div th:replace="~{admin/users :: userTable(${managerGroupPage.content})}"></div>
+            </section>
+
+            <!-- Khối 3: Khách hàng -->
+            <section th:if="${!customerGroupPage.empty}" class="cb-card mb-4">
+                <div class="px-3 py-2 border-bottom d-flex justify-content-between align-items-center cb-role-section-header cb-role-section-user">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="bi bi-person-fill cb-text-cyan"></i>
+                        <h2 class="h6 fw-bold mb-0">Khách hàng</h2>
+                        <span class="cb-badge badge-role-user py-0 px-2 cb-num" th:text="${customerGroupPage.totalElements}">0</span>
+                    </div>
+                    <a th:if="${customerGroupPage.totalElements > customerGroupPage.numberOfElements}"
+                       th:href="@{/admin/users(role='USER', keyword=${#strings.isEmpty(keyword) ? null : keyword}, active=${selectedActive})}"
+                       class="small fw-semibold">
+                        Xem tất cả <span th:text="${customerGroupPage.totalElements}"></span> <i class="bi bi-arrow-right"></i>
+                    </a>
+                </div>
+                <div th:replace="~{admin/users :: userTable(${customerGroupPage.content})}"></div>
+            </section>
+        </th:block>
+
+        <!-- CHẾ ĐỘ TAB RIÊNG (Quản trị viên / Quản lý / Khách hàng): 1 bảng duy nhất có phân trang -->
+        <section th:if="${!isGroupedView}" class="cb-card">
+            <div class="px-3 py-2 border-bottom d-flex justify-content-between align-items-center cb-role-section-header"
+                 th:classappend="${selectedRole.name() == 'ADMIN'} ? 'cb-role-section-admin' : (${selectedRole.name() == 'MANAGER'} ? 'cb-role-section-manager' : 'cb-role-section-user')">
+                <div class="d-flex align-items-center gap-2">
+                    <h2 class="h6 fw-bold mb-0" th:text="${@fmt.shortRoleLabel(selectedRole)}">Vai trò</h2>
+                    <span class="cb-tab-count cb-tab-count-neutral" th:text="${userPage.totalElements}">0</span>
+                </div>
+            </div>
+
+            <div th:if="${userPage.empty}" class="text-center py-5 text-secondary">
+                <i class="bi bi-people fs-2 d-block mb-2 opacity-50"></i>
+                <div class="mb-2">Không tìm thấy tài khoản nào khớp bộ lọc hiện tại.</div>
+                <a th:href="@{/admin/users(role=${selectedRole.name()})}" class="btn btn-outline-secondary btn-sm">Xóa bộ lọc</a>
+            </div>
+
+            <div th:if="${!userPage.empty}" th:replace="~{admin/users :: userTable(${userPage.content})}"></div>
+
+            <div th:if="${userPage.totalElements > 0}"
+                 class="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 px-3 py-3 border-top bg-light bg-opacity-50"
+                 th:with="startIdx=${userPage.number * userPage.size + 1},
+                          endIdx=${userPage.number * userPage.size + userPage.numberOfElements}">
+                <small class="text-secondary cb-num">
+                    Hiển thị <strong th:text="${startIdx}">1</strong>–<strong th:text="${endIdx}">10</strong>
+                    trên tổng <strong th:text="${userPage.totalElements}">10</strong> tài khoản
+                </small>
+                <ul th:if="${userPage.totalPages > 1}" class="pagination pagination-sm mb-0">
+                    <li class="page-item" th:classappend="${userPage.first} ? 'disabled'">
+                        <a class="page-link"
+                           th:href="@{/admin/users(page=${userPage.number - 1}, role=${selectedRole.name()}, keyword=${#strings.isEmpty(keyword) ? null : keyword}, active=${selectedActive})}">Trước</a>
+                    </li>
+                    <li class="page-item" th:classappend="${userPage.last} ? 'disabled'">
+                        <a class="page-link"
+                           th:href="@{/admin/users(page=${userPage.number + 1}, role=${selectedRole.name()}, keyword=${#strings.isEmpty(keyword) ? null : keyword}, active=${selectedActive})}">Sau</a>
+                    </li>
+                </ul>
+            </div>
+        </section>
+    </main>
+</div>
+
+<!-- Modal Đổi vai trò gọn gàng (chỉ chọn USER / MANAGER) -->
+<div class="modal fade" id="changeRoleModal" tabindex="-1" aria-labelledby="changeRoleModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form id="changeRoleForm" method="post" action="/admin/users/0/role" novalidate>
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold d-flex align-items-center gap-2" id="changeRoleModalLabel">
+                        <i class="bi bi-person-gear text-primary"></i>
+                        <span>Thay đổi vai trò tài khoản</span>
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="cb-sub-panel p-3 mb-3">
+                        <div id="changeRoleUserName" class="fw-bold small">Người dùng</div>
+                        <div id="changeRoleUserEmail" class="text-secondary small">email@gmail.com</div>
+                        <div class="small mt-2">
+                            Vai trò hiện tại: <strong id="changeRoleCurrentLabel" class="text-primary">-</strong>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="changeRoleSelect" class="form-label fw-semibold">Vai trò mới <span class="text-danger">*</span></label>
+                        <select id="changeRoleSelect" name="role" class="form-select" required>
+                            <option th:each="r : ${assignableRoles}" th:value="${r.name()}" th:text="${@fmt.shortRoleLabel(r)}"></option>
+                        </select>
+                    </div>
+
+                    <div class="p-2 px-3 rounded-3 cb-sub-panel small text-secondary d-flex align-items-center gap-2">
+                        <i class="bi bi-shield-check text-primary flex-shrink-0"></i>
+                        <span>Sẽ ghi vào Nhật ký kiểm toán hệ thống.</span>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-primary btn-sm fw-semibold" data-loading-text="Đang lưu...">
+                        Xác nhận đổi quyền
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal xác nhận Khóa / Mở khóa tài khoản -->
+<div class="modal fade" id="confirmUserActionModal" tabindex="-1" aria-labelledby="confirmUserActionLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form id="toggleStatusForm" method="post" action="/admin/users/0/toggle-status" novalidate>
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold d-flex align-items-center gap-2" id="confirmUserActionLabel">
+                        <i id="confirmModalIcon" class="bi bi-exclamation-triangle-fill text-warning"></i>
+                        <span id="confirmModalTitle">Xác nhận thao tác</span>
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body">
+                    <p id="confirmModalMessage" class="mb-2"></p>
+                    <div class="p-2 px-3 rounded-3 cb-sub-panel small text-secondary d-flex align-items-center gap-2">
+                        <i class="bi bi-shield-check text-primary flex-shrink-0"></i>
+                        <span>Sẽ ghi vào Nhật ký kiểm toán hệ thống.</span>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" id="confirmModalProceedBtn" class="btn btn-primary btn-sm fw-semibold">Xác nhận</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Điều chỉnh số dư ví thủ công (CHỈ ADMIN) -->
+<div class="modal fade" id="adjustWalletModal" tabindex="-1" aria-labelledby="adjustWalletModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form id="adjustWalletForm" method="post" action="/admin/users/0/wallet/adjust" novalidate data-no-loading="true">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold d-flex align-items-center gap-2" id="adjustWalletModalLabel">
+                        <i class="bi bi-wallet2 text-success"></i>
+                        <span>Điều chỉnh số dư ví</span>
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="cb-price-highlight mb-3 d-flex justify-content-between align-items-center gap-2">
+                        <div class="min-width-0">
+                            <div id="adjustWalletUserName" class="fw-bold small text-truncate">Người dùng</div>
+                            <div id="adjustWalletUserEmail" class="text-secondary small text-truncate">email@gmail.com</div>
+                        </div>
+                        <div class="text-end flex-shrink-0">
+                            <div class="text-secondary" style="font-size: 0.7rem;">Số dư hiện tại</div>
+                            <div id="adjustWalletCurrentBalance" class="fw-bold cb-price-amount cb-num">0 VNĐ</div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold d-block">Loại điều chỉnh <span class="text-danger">*</span></label>
+                        <div class="btn-group w-100" role="group" aria-label="Chọn cộng hoặc trừ tiền">
+                            <input type="radio" class="btn-check" name="direction" id="dirCredit" value="CREDIT" checked/>
+                            <label class="btn btn-outline-success fw-semibold" for="dirCredit">
+                                <i class="bi bi-plus-circle me-1"></i>Cộng tiền (+)
+                            </label>
+                            <input type="radio" class="btn-check" name="direction" id="dirDebit" value="DEBIT"/>
+                            <label class="btn btn-outline-danger fw-semibold" for="dirDebit">
+                                <i class="bi bi-dash-circle me-1"></i>Trừ tiền (-)
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="adjustWalletAmount" class="form-label fw-semibold">Số tiền (VNĐ) <span class="text-danger">*</span></label>
+                        <div class="input-group">
+                            <input type="text" inputmode="numeric" id="adjustWalletAmount" name="amount" class="form-control cb-num"
+                                   data-money="true" data-max="999999999999" required placeholder="Ví dụ: 50000 hoặc 2000000"/>
+                            <span class="input-group-text">VNĐ</span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="adjustWalletNote" class="form-label fw-semibold">Lý do điều chỉnh <span class="text-danger">*</span></label>
+                        <textarea id="adjustWalletNote" name="note" rows="2" maxlength="500" class="form-control" required
+                                  placeholder="Ví dụ: Khách chuyển khoản MB Bank, kiểm tra thủ công"></textarea>
+                    </div>
+
+                    <div class="p-2 px-3 rounded-3 cb-sub-panel small text-secondary d-flex align-items-center gap-2">
+                        <i class="bi bi-shield-check text-primary flex-shrink-0"></i>
+                        <span>Hành động được ghi vĩnh viễn vào sổ cái và Nhật ký kiểm toán.</span>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-success btn-sm fw-semibold" data-loading-text="Đang xử lý...">
+                        Xác nhận điều chỉnh
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Lịch sử biến động số dư của từng tài khoản -->
+<div class="modal fade" id="walletHistoryModal" tabindex="-1" aria-labelledby="walletHistoryModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <h5 class="modal-title fw-bold mb-0" id="walletHistoryModalLabel">Lịch sử biến động số dư</h5>
+                    <small class="text-secondary" id="walletHistoryUserMeta">-</small>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body p-0">
+                <div id="walletHistoryLoading" class="text-center py-4 text-secondary small">Đang tải dữ liệu sổ cái...</div>
+                <div id="walletHistoryEmpty" class="text-center py-5 text-secondary small d-none">
+                    Tài khoản này chưa có biến động số dư nào.
+                </div>
+                <div id="walletHistoryError" class="alert alert-danger m-3 small d-none"></div>
+                <div id="walletHistoryTableWrap" class="table-responsive d-none">
+                    <table class="table table-sm table-hover align-middle mb-0">
+                        <thead>
+                        <tr>
+                            <th class="ps-3 text-nowrap">Thời gian</th>
+                            <th class="text-nowrap">Nguồn</th>
+                            <th class="text-nowrap">Biến động</th>
+                            <th class="text-nowrap">Số dư sau</th>
+                            <th>Ghi chú</th>
+                            <th class="pe-3 text-nowrap">Người thực hiện</th>
+                        </tr>
+                        </thead>
+                        <tbody id="walletHistoryTbody"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <span class="small text-secondary me-auto">Hiển thị tối đa 25 giao dịch gần nhất (chỉ đọc).</span>
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Đóng</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal tạo tài khoản mới -->
+<div class="modal fade" id="createUserModal" tabindex="-1" aria-labelledby="createUserModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form id="createUserForm" th:action="@{/admin/users/create}" th:object="${createUserRequest}" method="post" novalidate data-no-loading="true">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold" id="createUserModalLabel">Tạo tài khoản mới</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="newFullName" class="form-label fw-semibold">Họ và tên</label>
+                        <input type="text" id="newFullName" th:field="*{fullName}" class="form-control"
+                               placeholder="Ví dụ: Nguyễn Văn B" required/>
+                    </div>
+                    <div class="mb-3">
+                        <label for="newEmail" class="form-label fw-semibold">Email</label>
+                        <input type="email" id="newEmail" th:field="*{email}" class="form-control"
+                               placeholder="nguyenvanb@gmail.com" required/>
+                    </div>
+                    <div class="mb-3">
+                        <label for="newPassword" class="form-label fw-semibold">Mật khẩu mạnh</label>
+                        <div class="input-group">
+                            <input type="password" id="newPassword" th:field="*{password}" class="form-control"
+                                   autocomplete="new-password"
+                                   placeholder="Tối thiểu 8 ký tự (hoa, thường, số, ký tự đặc biệt)" required/>
+                            <button type="button" class="btn btn-outline-secondary cb-pw-toggle"
+                                    data-password-toggle="newPassword" aria-label="Hiện mật khẩu" aria-pressed="false">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <label for="newRole" class="form-label fw-semibold">Vai trò (chỉ tạo Khách hàng hoặc Quản lý)</label>
+                        <select id="newRole" th:field="*{role}" class="form-select">
+                            <option th:each="r : ${assignableRoles}" th:value="${r.name()}" th:text="${@fmt.shortRoleLabel(r)}"></option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Đóng</button>
+                    <button type="submit" class="btn btn-primary btn-sm fw-semibold">Tạo tài khoản</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<script th:src="@{/js/admin-users.js}"></script>
+</body>
+</html>

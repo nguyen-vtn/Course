@@ -1,0 +1,2198 @@
+:root {
+    color-scheme: light;
+    --cb-primary: #4F46E5;
+    --cb-primary-hover: #4338CA;
+    --cb-accent: #F97316;
+    --cb-rose: #E11D48;
+    --cb-bg: #F4F6FB;
+    --cb-surface: #FFFFFF;
+    --cb-text: #0F172A;
+    --cb-muted: #64748B;
+    --cb-border: #E2E8F0;
+    --cb-soft: #F1F5F9;
+    --cb-radius: 12px;
+    --cb-radius-sm: 8px;
+    --cb-shadow: 0 2px 12px rgba(15, 23, 42, 0.04);
+}
+
+html, body {
+    height: 100%;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    background-color: var(--cb-bg);
+    color: var(--cb-text);
+    -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, .h3, .h4, .h5, h5, h6 {
+    letter-spacing: -0.015em;
+}
+
+.form-label {
+    font-size: 0.85rem;
+}
+
+.form-control,
+.form-select,
+.input-group-text {
+    border-radius: var(--cb-radius-sm);
+}
+
+.btn {
+    border-radius: var(--cb-radius-sm);
+}
+
+.btn.rounded-pill,
+.rounded-pill {
+    border-radius: 9999px !important;
+}
+
+.cb-num {
+    font-variant-numeric: tabular-nums;
+}
+
+.cb-sub-panel {
+    background-color: var(--cb-soft);
+    border-radius: 10px;
+}
+
+body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+a {
+    color: var(--cb-primary);
+    text-decoration: none;
+}
+
+a:hover {
+    color: var(--cb-primary-hover);
+}
+
+:focus-visible {
+    outline: 2px solid var(--cb-primary);
+    outline-offset: 2px;
+}
+
+.cursor-pointer {
+    cursor: pointer;
+}
+
+/* KeroUI Topbar & Brand */
+.cb-navbar {
+    background-color: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--cb-border);
+    z-index: 1020;
+}
+
+.cb-brand-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    flex-shrink: 0;
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.28);
+}
+
+.cb-topbar-search {
+    max-width: 280px;
+}
+
+.cb-topbar-search .form-control {
+    background-color: #F8FAFC;
+    border-color: var(--cb-border);
+    font-size: 0.85rem;
+}
+
+/* App Shell & Collapsible KeroUI White Sidebar */
+.cb-app-shell {
+    display: flex;
+    flex: 1 0 auto;
+}
+
+.cb-sidebar {
+    width: 248px;
+    flex-shrink: 0;
+    background-color: var(--cb-surface);
+    border-right: 1px solid var(--cb-border);
+    padding: 1.15rem 0.85rem;
+    transition: width 200ms ease, padding 200ms ease;
+}
+
+.cb-sidebar-heading {
+    font-size: 0.7rem;
+    letter-spacing: 0.06em;
+    color: #94A3B8;
+    font-weight: 700;
+    text-transform: uppercase;
+    padding: 0 0.75rem;
+    margin-bottom: 0.45rem;
+    white-space: nowrap;
+}
+
+.cb-nav-link {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.6rem 0.85rem;
+    border-radius: 10px;
+    color: #475569;
+    font-weight: 500;
+    font-size: 0.9rem;
+    transition: background-color 160ms ease, color 160ms ease;
+    margin-bottom: 0.2rem;
+    white-space: nowrap;
+}
+
+.cb-nav-link:hover {
+    background-color: #F8FAFC;
+    color: var(--cb-text);
+}
+
+.cb-nav-link.active {
+    background-color: #EFF6FF;
+    color: #2563EB;
+    font-weight: 600;
+}
+
+.cb-nav-link i {
+    font-size: 1.05rem;
+    flex-shrink: 0;
+}
+
+/* Sidebar collapsed state on Desktop */
+@media (min-width: 992px) {
+    body.cb-sidebar-collapsed .cb-sidebar {
+        width: 74px;
+        padding: 1.15rem 0.55rem;
+    }
+
+    body.cb-sidebar-collapsed .cb-sidebar .cb-nav-label,
+    body.cb-sidebar-collapsed .cb-sidebar .cb-sidebar-heading {
+        display: none;
+    }
+
+    body.cb-sidebar-collapsed .cb-sidebar .cb-nav-link {
+        justify-content: center;
+        padding: 0.65rem;
+    }
+}
+
+.cb-main-content {
+    flex: 1;
+    min-width: 0;
+    padding: 1.75rem 2rem;
+}
+
+/* Cards & Surfaces */
+.cb-card {
+    background-color: var(--cb-surface);
+    border: 1px solid var(--cb-border);
+    border-radius: var(--cb-radius);
+    box-shadow: var(--cb-shadow);
+}
+
+/* Thẻ 4 chỉ số lọc bấm được & Badge Số dư ví nổi bật trên Topbar */
+.cb-balance-pill {
+    background-color: rgba(16, 185, 129, 0.14);
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    border-radius: 9999px;
+    padding: 0.32rem 0.85rem;
+    white-space: nowrap;
+}
+
+.cb-balance-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 9999px;
+    background-color: #10B981;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
+    flex-shrink: 0;
+}
+
+.cb-balance-icon { color: #059669; }
+.cb-balance-label { color: #065F46; font-weight: 500; }
+.cb-balance-amount { color: #047857; font-weight: 700; }
+
+[data-theme="dark"] .cb-balance-pill {
+    background-color: rgba(16, 185, 129, 0.18);
+    border-color: rgba(16, 185, 129, 0.42);
+    box-shadow: 0 0 12px rgba(16, 185, 129, 0.14);
+}
+
+[data-theme="dark"] .cb-balance-dot {
+    background-color: #00E676;
+    box-shadow: 0 0 8px rgba(0, 230, 118, 0.75);
+}
+
+[data-theme="dark"] .cb-balance-icon { color: #34D399; }
+[data-theme="dark"] .cb-balance-label { color: #A7F3D0; }
+[data-theme="dark"] .cb-balance-amount { color: #00E676; }
+
+.cb-filter-card {
+    cursor: pointer;
+    transition: transform 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+}
+
+.cb-filter-card:hover {
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+}
+
+.cb-filter-card.active {
+    background-color: #EFF6FF;
+    box-shadow: inset 0 0 0 1px rgba(37, 99, 235, 0.38), 0 6px 16px rgba(37, 99, 235, 0.12);
+}
+
+/* KeroUI Block 1: Overview Performance 3-Column Card */
+.cb-overview-circle {
+    width: 50px;
+    height: 50px;
+    border-radius: 9999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.3rem;
+    flex-shrink: 0;
+    color: #FFFFFF;
+}
+
+.cb-circle-amber {
+    background: linear-gradient(135deg, #FBBF24, #F59E0B);
+    box-shadow: 0 6px 14px rgba(245, 158, 11, 0.25);
+}
+
+.cb-circle-rose {
+    background: linear-gradient(135deg, #FB7185, #E11D48);
+    box-shadow: 0 6px 14px rgba(225, 29, 72, 0.24);
+}
+
+.cb-circle-emerald {
+    background: linear-gradient(135deg, #34D399, #10B981);
+    box-shadow: 0 6px 14px rgba(16, 185, 129, 0.24);
+}
+
+.cb-kpi-big {
+    font-size: 1.65rem;
+    font-weight: 700;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+    color: var(--cb-text);
+}
+
+/* KeroUI Block 3: 4 Small Cards with Colored Top Borders */
+.cb-top-border-card {
+    background-color: var(--cb-surface);
+    border: 1px solid var(--cb-border);
+    border-top-width: 3px;
+    border-radius: var(--cb-radius);
+    padding: 0.95rem 1.15rem;
+    box-shadow: var(--cb-shadow);
+    transition: transform 160ms ease;
+}
+
+.cb-top-border-card:hover {
+    transform: translateY(-2px);
+}
+
+.cb-top-amber { border-top-color: #F59E0B; }
+.cb-top-red { border-top-color: #EF4444; }
+.cb-top-blue { border-top-color: #3B82F6; }
+.cb-top-emerald { border-top-color: #10B981; }
+
+.cb-mini-value {
+    font-size: 1.45rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+}
+
+/* Chart Container */
+.cb-chart-wrap {
+    position: relative;
+    height: 210px;
+    width: 100%;
+}
+
+/* Semantic Status & Payment Badges */
+.cb-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.3rem 0.65rem;
+    border-radius: 9999px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+.badge-pending {
+    background-color: #FEF3C7;
+    color: #92400E;
+    border: 1px solid #FDE68A;
+}
+
+.badge-need-otp {
+    background-color: #FFEDD5;
+    color: #9A3412;
+    border: 1px solid #FDBA74;
+}
+
+.badge-in-progress {
+    background-color: #DBEAFE;
+    color: #1E40AF;
+    border: 1px solid #BFDBFE;
+}
+
+.badge-completed, .badge-paid {
+    background-color: #D1FAE5;
+    color: #065F46;
+    border: 1px solid #A7F3D0;
+}
+
+.badge-cancelled, .badge-unpaid {
+    background-color: #FEE2E2;
+    color: #991B1B;
+    border: 1px solid #FECACA;
+}
+
+/* Role Badges */
+.badge-role-user {
+    background-color: #F1F5F9;
+    color: #334155;
+    border: 1px solid #CBD5E1;
+}
+
+.badge-role-manager {
+    background-color: #E0E7FF;
+    color: #3730A3;
+    border: 1px solid #C7D2FE;
+}
+
+.badge-role-admin {
+    background-color: #FCE7F3;
+    color: #9D174D;
+    border: 1px solid #FBCFE8;
+}
+
+/* Hero & Landing */
+.cb-hero {
+    background: radial-gradient(circle at top right, rgba(249, 115, 22, 0.08), transparent 45%),
+                radial-gradient(circle at top left, rgba(79, 70, 229, 0.08), transparent 45%),
+                var(--cb-bg);
+}
+
+.cb-step-number {
+    width: 36px;
+    height: 36px;
+    border-radius: 9999px;
+    background-color: #EEF2FF;
+    color: var(--cb-primary);
+    border: 1px solid #C7D2FE;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Method Selector Radio Cards */
+.cb-method-card {
+    border: 1.5px solid var(--cb-border);
+    border-radius: 12px;
+    padding: 1rem 1.15rem;
+    cursor: pointer;
+    transition: border-color 180ms ease, background-color 180ms ease;
+    background-color: var(--cb-surface);
+}
+
+.cb-method-card.selected {
+    border-color: var(--cb-primary);
+    background-color: #EEF2FF;
+}
+
+/* KeroUI Vertical Timeline */
+.cb-timeline-item {
+    position: relative;
+    padding-left: 1.4rem;
+    padding-bottom: 1rem;
+    border-left: 2px solid #E2E8F0;
+}
+
+.cb-timeline-item:last-child {
+    border-left-color: transparent;
+    padding-bottom: 0;
+}
+
+.cb-timeline-dot {
+    position: absolute;
+    left: -6px;
+    top: 4px;
+    width: 10px;
+    height: 10px;
+    border-radius: 9999px;
+    background-color: var(--cb-primary);
+    border: 2px solid #FFFFFF;
+    box-shadow: 0 0 0 2px #C7D2FE;
+}
+
+.cb-dot-PENDING { background-color: #F59E0B; box-shadow: 0 0 0 2px #FDE68A; }
+.cb-dot-NEED_OTP { background-color: #F97316; box-shadow: 0 0 0 2px #FED7AA; }
+.cb-dot-IN_PROGRESS { background-color: #3B82F6; box-shadow: 0 0 0 2px #BFDBFE; }
+.cb-dot-COMPLETED { background-color: #10B981; box-shadow: 0 0 0 2px #A7F3D0; }
+.cb-dot-CANCELLED { background-color: #EF4444; box-shadow: 0 0 0 2px #FECACA; }
+
+/* Quick Status Filter Tabs */
+.cb-status-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.cb-status-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.38rem 0.8rem;
+    border-radius: 9999px;
+    font-size: 0.81rem;
+    font-weight: 500;
+    color: #475569;
+    background-color: #F8FAFC;
+    border: 1px solid var(--cb-border);
+    transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+    white-space: nowrap;
+}
+
+.cb-status-tab:hover {
+    background-color: #EFF6FF;
+    color: #1D4ED8;
+    border-color: #BFDBFE;
+}
+
+.cb-status-tab.active,
+.cb-status-tab-qr.active {
+    background-color: #2563EB;
+    color: #FFFFFF;
+    border-color: #2563EB;
+    font-weight: 600;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
+}
+
+.cb-status-tab-qr {
+    color: #047857;
+    background-color: #ECFDF5;
+    border-color: #A7F3D0;
+}
+
+.cb-status-tab-qr:hover {
+    background-color: #D1FAE5;
+    color: #065F46;
+    border-color: #6EE7B7;
+}
+
+.cb-tab-count {
+    font-variant-numeric: tabular-nums;
+    font-size: 0.72rem;
+    font-weight: 700;
+    min-width: 1.35rem;
+    text-align: center;
+    line-height: 1.25;
+    padding: 0.08rem 0.42rem;
+    border-radius: 9999px;
+}
+
+.cb-tab-count-alert,
+.cb-status-tab.active .cb-tab-count-alert {
+    background-color: #EF4444;
+    color: #FFFFFF;
+    box-shadow: 0 1px 4px rgba(239, 68, 68, 0.35);
+}
+
+/* Table Polish */
+.table th {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--cb-muted);
+    font-weight: 600;
+    background-color: #F8FAFC;
+    border-bottom-color: var(--cb-border);
+}
+
+.table td {
+    vertical-align: middle;
+    border-bottom-color: #F1F5F9;
+}
+
+.cb-course-cell {
+    max-width: 240px;
+}
+
+/* Avatar & Header Profile Trigger */
+.cb-avatar-sm {
+    width: 34px;
+    height: 34px;
+    border-radius: 9999px;
+    object-fit: cover;
+    flex-shrink: 0;
+    border: 1.5px solid var(--cb-border);
+}
+
+.cb-avatar-lg {
+    width: 96px;
+    height: 96px;
+    border-radius: 9999px;
+    object-fit: cover;
+    border: 2px solid var(--cb-border);
+    box-shadow: var(--cb-shadow);
+}
+
+.cb-avatar-fallback {
+    background: linear-gradient(135deg, #FB7185, #F97316);
+    color: #FFFFFF;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    user-select: none;
+}
+
+.cb-avatar-sm.cb-avatar-fallback { font-size: 0.88rem; }
+.cb-avatar-lg.cb-avatar-fallback { font-size: 2rem; }
+
+.cb-profile-trigger {
+    transition: background-color 160ms ease;
+}
+
+.cb-profile-trigger:hover {
+    background-color: var(--cb-soft);
+}
+
+/* VietQR Payment Box */
+.cb-vietqr-frame {
+    background-color: #FFFFFF;
+    border: 1px solid var(--cb-border);
+    border-radius: 12px;
+    padding: 0.75rem;
+    display: inline-block;
+}
+
+.cb-vietqr-img {
+    max-width: 230px;
+    width: 100%;
+    height: auto;
+    border-radius: 8px;
+}
+
+.cb-footer {
+    margin-top: auto;
+    background-color: var(--cb-surface);
+    border-top: 1px solid var(--cb-border);
+}
+
+/* Notification Bell Dropdown */
+.cb-notif-dropdown {
+    width: 376px;
+    max-width: calc(100vw - 2rem);
+    padding: 0;
+    overflow: hidden;
+    overflow-x: hidden;
+    border-radius: 12px;
+}
+
+.cb-notif-list {
+    max-height: 380px;
+    overflow-y: auto;
+    overflow-x: hidden;
+}
+
+.cb-notif-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.7rem;
+    padding: 0.75rem 0.95rem;
+    border-bottom: 1px solid var(--cb-border);
+    color: var(--cb-text);
+    white-space: normal;
+    transition: background-color 150ms ease;
+}
+
+.cb-notif-item-unread {
+    background-color: rgba(37, 99, 235, 0.05);
+}
+
+[data-theme="dark"] .cb-notif-item-unread {
+    background-color: rgba(59, 130, 246, 0.11);
+}
+
+.cb-notif-item:hover {
+    background-color: var(--cb-soft);
+    color: var(--cb-text);
+}
+
+.cb-notif-item:last-child {
+    border-bottom: none;
+}
+
+.cb-notif-body {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.cb-notif-title {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.cb-notif-msg {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    line-height: 1.38;
+}
+
+.cb-notif-unread-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 9999px;
+    background-color: #2563EB;
+    flex-shrink: 0;
+    margin-top: 5px;
+}
+
+[data-theme="dark"] .cb-notif-unread-dot {
+    background-color: #60A5FA;
+}
+
+.cb-notif-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 9999px;
+    background-color: var(--cb-soft);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 0.92rem;
+}
+
+.cb-notif-badge {
+    font-size: 0.65rem;
+    padding: 0.18em 0.45em;
+}
+
+/* ============================================================================
+   CHẾ ĐỘ TỐI (DARK MODE) — Kích hoạt qua [data-theme="dark"]
+   ============================================================================ */
+[data-theme="dark"] {
+    color-scheme: dark;
+    --cb-bg: #0B1120;
+    --cb-surface: #111827;
+    --cb-text: #F1F5F9;
+    --cb-muted: #94A3B8;
+    --cb-border: #1F2937;
+    --cb-soft: #1E293B;
+    --cb-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+}
+
+[data-theme="dark"] .cb-navbar {
+    background-color: rgba(17, 24, 39, 0.94);
+}
+
+[data-theme="dark"] .text-dark {
+    color: #F1F5F9 !important;
+}
+
+[data-theme="dark"] .text-secondary {
+    color: #94A3B8 !important;
+}
+
+[data-theme="dark"] .bg-white,
+[data-theme="dark"] .bg-light,
+[data-theme="dark"] .input-group-text {
+    background-color: #111827 !important;
+    color: #E2E8F0 !important;
+    border-color: #1F2937 !important;
+}
+
+[data-theme="dark"] .btn-light {
+    background-color: #1E293B !important;
+    border-color: #334155 !important;
+    color: #E2E8F0 !important;
+}
+
+[data-theme="dark"] .btn-light:hover {
+    background-color: #334155 !important;
+}
+
+[data-theme="dark"] .form-control,
+[data-theme="dark"] .form-select {
+    background-color: #0F172A;
+    border-color: #334155;
+    color: #F1F5F9;
+}
+
+[data-theme="dark"] .form-control:focus,
+[data-theme="dark"] .form-select:focus {
+    background-color: #0F172A;
+    border-color: #6366F1;
+    color: #F8FAFC;
+}
+
+[data-theme="dark"] .form-control:disabled,
+[data-theme="dark"] .form-control[readonly] {
+    background-color: #1E293B !important;
+    color: #94A3B8 !important;
+}
+
+[data-theme="dark"] .table {
+    --bs-table-bg: #111827;
+    --bs-table-color: #E2E8F0;
+    --bs-table-hover-bg: #1E293B;
+    --bs-table-hover-color: #F8FAFC;
+    --bs-table-border-color: #1F2937;
+}
+
+[data-theme="dark"] .table th {
+    background-color: #0F172A;
+    color: #94A3B8;
+    border-bottom-color: #1F2937;
+}
+
+[data-theme="dark"] .cb-nav-link {
+    color: #CBD5E1;
+}
+
+[data-theme="dark"] .cb-nav-link:hover {
+    background-color: #1E293B;
+    color: #F8FAFC;
+}
+
+[data-theme="dark"] .cb-nav-link.active {
+    background-color: rgba(37, 99, 235, 0.18);
+    color: #60A5FA;
+}
+
+[data-theme="dark"] .cb-status-tab {
+    background-color: #1E293B;
+    border-color: #334155;
+    color: #CBD5E1;
+}
+
+[data-theme="dark"] .cb-status-tab:hover {
+    background-color: rgba(37, 99, 235, 0.18);
+    color: #93C5FD;
+    border-color: rgba(59, 130, 246, 0.45);
+}
+
+[data-theme="dark"] .cb-status-tab-qr {
+    background-color: rgba(16, 185, 129, 0.14);
+    border-color: rgba(16, 185, 129, 0.35);
+    color: #6EE7B7;
+}
+
+[data-theme="dark"] .cb-status-tab.active,
+[data-theme="dark"] .cb-status-tab-qr.active {
+    background-color: #2563EB;
+    border-color: #3B82F6;
+    color: #FFFFFF;
+    box-shadow: 0 2px 10px rgba(37, 99, 235, 0.35);
+}
+
+[data-theme="dark"] .cb-filter-card.active {
+    background-color: rgba(37, 99, 235, 0.15);
+    box-shadow: inset 0 0 0 1px rgba(96, 165, 250, 0.48), 0 6px 16px rgba(0, 0, 0, 0.35);
+}
+
+[data-theme="dark"] .cb-method-card.selected {
+    background-color: rgba(79, 70, 229, 0.18);
+}
+
+[data-theme="dark"] .cb-timeline-item {
+    border-left-color: #334155;
+}
+
+[data-theme="dark"] .dropdown-menu,
+[data-theme="dark"] .modal-content,
+[data-theme="dark"] .offcanvas {
+    background-color: #111827;
+    border-color: #1F2937;
+    color: #F1F5F9;
+}
+
+[data-theme="dark"] .dropdown-item {
+    color: #E2E8F0;
+}
+
+[data-theme="dark"] .dropdown-item:hover {
+    background-color: #1E293B;
+}
+
+/* Làm dịu Placeholder ở cả Light & Dark Mode để phân biệt rõ với dữ liệu thật */
+.form-control::placeholder,
+textarea.form-control::placeholder {
+    font-size: 0.8125rem;
+    font-weight: 400;
+    color: #94A3B8;
+    opacity: 0.58;
+}
+
+.cb-pw-toggle {
+    border-color: #DEE2E6;
+    color: var(--cb-muted);
+}
+
+.cb-pw-toggle:hover {
+    background-color: var(--cb-soft);
+    color: var(--cb-text);
+}
+
+/* Khối nổi bật phí dịch vụ Coursera hiện hành (tông xanh lá emerald) */
+.cb-price-highlight {
+    background-color: rgba(16, 185, 129, 0.08);
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    border-radius: 12px;
+    padding: 0.95rem 1.15rem;
+    color: var(--cb-text);
+}
+
+.cb-price-icon { color: #059669; }
+.cb-price-amount { color: #059669; }
+
+/* Giữ nền khung mã QR luôn trắng để camera/app ngân hàng quét chuẩn xác trong Dark Mode */
+[data-theme="dark"] .cb-vietqr-frame {
+    background-color: #FFFFFF;
+}
+
+[data-theme="dark"] .form-control::placeholder,
+[data-theme="dark"] textarea.form-control::placeholder {
+    color: #64748B;
+    opacity: 0.6;
+}
+
+[data-theme="dark"] .cb-pw-toggle {
+    border-color: #334155;
+    background-color: #0F172A;
+    color: #94A3B8;
+}
+
+[data-theme="dark"] .cb-pw-toggle:hover {
+    background-color: #1E293B;
+    color: #F1F5F9;
+}
+
+[data-theme="dark"] .cb-price-highlight {
+    background-color: rgba(16, 185, 129, 0.12);
+    border-color: rgba(16, 185, 129, 0.42);
+    box-shadow: 0 0 18px rgba(16, 185, 129, 0.1);
+    color: #F1F5F9;
+}
+
+[data-theme="dark"] .cb-price-icon { color: #34D399; }
+[data-theme="dark"] .cb-price-amount { color: #00E676; }
+
+/* Độ tương phản badge trạng thái chuẩn trên nền Dark Mode */
+[data-theme="dark"] .badge-pending {
+    background-color: rgba(245, 158, 11, 0.18);
+    color: #FCD34D;
+    border-color: rgba(245, 158, 11, 0.4);
+}
+
+[data-theme="dark"] .badge-need-otp {
+    background-color: rgba(249, 115, 22, 0.22);
+    color: #FDBA74;
+    border-color: rgba(249, 115, 22, 0.5);
+}
+
+[data-theme="dark"] .badge-in-progress {
+    background-color: rgba(59, 130, 246, 0.2);
+    color: #93C5FD;
+    border-color: rgba(59, 130, 246, 0.45);
+}
+
+[data-theme="dark"] .badge-completed,
+[data-theme="dark"] .badge-paid {
+    background-color: rgba(16, 185, 129, 0.2);
+    color: #6EE7B7;
+    border-color: rgba(16, 185, 129, 0.45);
+}
+
+[data-theme="dark"] .badge-cancelled,
+[data-theme="dark"] .badge-unpaid {
+    background-color: rgba(239, 68, 68, 0.2);
+    color: #FCA5A5;
+    border-color: rgba(239, 68, 68, 0.45);
+}
+
+/* Trạng thái trống (Empty State), Tiến trình đơn hàng, Toast & Nút Copy */
+.cb-empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 1.75rem 1rem;
+    min-height: 210px;
+}
+
+.cb-empty-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 9999px;
+    background-color: var(--cb-soft);
+    color: var(--cb-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+    margin-bottom: 0.75rem;
+}
+
+/* Thanh tiến trình mini trong bảng Dashboard của USER */
+.cb-mini-progress {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 0.35rem;
+    max-width: 112px;
+}
+
+.cb-mini-step {
+    height: 4px;
+    flex: 1;
+    border-radius: 9999px;
+    background-color: var(--cb-border);
+}
+
+.cb-mini-step.done { background-color: #10B981; }
+.cb-mini-step.active { background-color: #3B82F6; }
+.cb-mini-step.otp { background-color: #F97316; }
+.cb-mini-step.cancelled { background-color: #EF4444; }
+
+/* Stepper 3 hoặc 4 chặng trên trang Chi tiết đơn */
+.cb-stepper {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.75rem;
+}
+
+.cb-stepper-4 {
+    grid-template-columns: repeat(4, 1fr);
+}
+
+.cb-step-box {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.65rem 0.75rem;
+    border-radius: 10px;
+    background-color: var(--cb-soft);
+    border: 1px solid transparent;
+}
+
+.cb-step-box.done {
+    background-color: rgba(16, 185, 129, 0.1);
+    border-color: rgba(16, 185, 129, 0.25);
+}
+
+.cb-step-box.active {
+    background-color: rgba(79, 70, 229, 0.1);
+    border-color: rgba(79, 70, 229, 0.3);
+}
+
+.cb-step-box.warn {
+    background-color: rgba(249, 115, 22, 0.12);
+    border-color: rgba(249, 115, 22, 0.35);
+}
+
+.cb-step-dot {
+    width: 26px;
+    height: 26px;
+    border-radius: 9999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.76rem;
+    font-weight: 700;
+    flex-shrink: 0;
+    background-color: var(--cb-border);
+    color: var(--cb-muted);
+}
+
+.cb-step-box.done .cb-step-dot {
+    background-color: #10B981;
+    color: #FFFFFF;
+}
+
+.cb-step-box.active .cb-step-dot {
+    background-color: var(--cb-primary);
+    color: #FFFFFF;
+}
+
+.cb-step-box.warn .cb-step-dot {
+    background-color: #F97316;
+    color: #FFFFFF;
+}
+
+/* Toast nổi góc trên phải tự ẩn */
+.cb-toast-container {
+    z-index: 1090;
+    max-width: 380px;
+    width: calc(100vw - 24px);
+    pointer-events: none;
+}
+
+.cb-toast {
+    pointer-events: auto;
+    width: 100%;
+    background-color: var(--cb-surface);
+    color: var(--cb-text);
+    border: 1px solid var(--cb-border);
+    border-left-width: 4px;
+    border-radius: 10px;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14);
+}
+
+.cb-toast-success { border-left-color: #10B981; }
+.cb-toast-danger { border-left-color: #EF4444; }
+.cb-toast-info { border-left-color: #3B82F6; }
+
+.cb-copy-btn {
+    transition: all 150ms ease;
+    font-size: 0.76rem;
+}
+
+/* Cân bằng Dark Mode cho border, nút outline, progress và phân trang */
+[data-theme="dark"] .border,
+[data-theme="dark"] .border-top,
+[data-theme="dark"] .border-bottom,
+[data-theme="dark"] .border-start,
+[data-theme="dark"] .border-end {
+    border-color: var(--cb-border) !important;
+}
+
+[data-theme="dark"] .progress {
+    background-color: #1E293B;
+}
+
+[data-theme="dark"] .page-link {
+    background-color: #111827;
+    border-color: #1F2937;
+    color: #CBD5E1;
+}
+
+[data-theme="dark"] .page-item.active .page-link {
+    background-color: var(--cb-primary);
+    border-color: var(--cb-primary);
+    color: #FFFFFF;
+}
+
+[data-theme="dark"] .page-item.disabled .page-link {
+    background-color: #0F172A;
+    color: #475569;
+}
+
+[data-theme="dark"] .text-warning-emphasis {
+    color: #FCD34D !important;
+}
+
+[data-theme="dark"] .btn-outline-secondary {
+    color: #CBD5E1;
+    border-color: #334155;
+}
+
+[data-theme="dark"] .btn-outline-secondary:hover {
+    background-color: #1E293B;
+    border-color: #475569;
+    color: #F8FAFC;
+}
+
+[data-theme="dark"] .btn-outline-primary {
+    color: #818CF8;
+    border-color: rgba(129, 140, 248, 0.45);
+}
+
+[data-theme="dark"] .btn-outline-primary:hover {
+    background-color: var(--cb-primary);
+    border-color: var(--cb-primary);
+    color: #FFFFFF;
+}
+
+[data-theme="dark"] .cb-step-number {
+    background-color: rgba(79, 70, 229, 0.2);
+    border-color: rgba(129, 140, 248, 0.35);
+    color: #A5B4FC;
+}
+
+[data-theme="dark"] .cb-toast {
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+}
+
+@media (max-width: 991.98px) {
+    .cb-main-content {
+        padding: 1rem;
+    }
+
+    .cb-stepper,
+    .cb-stepper-4 {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ============================================================================
+   DESIGN SYSTEM MỞ RỘNG: AUDIT LOG, SENSITIVE BOX, SCOPE SWITCHER & DARK POLISH
+   ============================================================================ */
+.cb-audit-red {
+    background-color: #FEE2E2;
+    color: #991B1B;
+    border: 1px solid #FECACA;
+}
+
+.cb-audit-amber {
+    background-color: #FEF3C7;
+    color: #92400E;
+    border: 1px solid #FDE68A;
+}
+
+.cb-audit-emerald {
+    background-color: #D1FAE5;
+    color: #065F46;
+    border: 1px solid #A7F3D0;
+}
+
+.cb-audit-blue {
+    background-color: #DBEAFE;
+    color: #1E40AF;
+    border: 1px solid #BFDBFE;
+}
+
+[data-theme="dark"] .cb-audit-red {
+    background-color: rgba(239, 68, 68, 0.2);
+    color: #FCA5A5;
+    border-color: rgba(239, 68, 68, 0.45);
+}
+
+[data-theme="dark"] .cb-audit-amber {
+    background-color: rgba(245, 158, 11, 0.2);
+    color: #FCD34D;
+    border-color: rgba(245, 158, 11, 0.45);
+}
+
+[data-theme="dark"] .cb-audit-emerald {
+    background-color: rgba(16, 185, 129, 0.2);
+    color: #6EE7B7;
+    border-color: rgba(16, 185, 129, 0.45);
+}
+
+[data-theme="dark"] .cb-audit-blue {
+    background-color: rgba(59, 130, 246, 0.2);
+    color: #93C5FD;
+    border-color: rgba(59, 130, 246, 0.45);
+}
+
+/* Khung thông tin nhạy cảm (Mật khẩu khóa học) tách biệt bằng viền đỏ nhẹ */
+.cb-sensitive-card {
+    border: 1px solid rgba(239, 68, 68, 0.35);
+    background-color: rgba(239, 68, 68, 0.03);
+}
+
+[data-theme="dark"] .cb-sensitive-card {
+    border-color: rgba(248, 113, 113, 0.42);
+    background-color: rgba(239, 68, 68, 0.08);
+}
+
+/* Nút chuyển phạm vi Đơn xử lý / Đơn tôi đặt cho Manager */
+.cb-scope-switcher {
+    display: inline-flex;
+    padding: 0.2rem;
+    border-radius: 10px;
+    background-color: var(--cb-soft);
+    border: 1px solid var(--cb-border);
+    gap: 0.2rem;
+}
+
+.cb-scope-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.35rem 0.85rem;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: var(--cb-muted);
+    transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+    white-space: nowrap;
+}
+
+.cb-scope-btn:hover {
+    color: var(--cb-text);
+}
+
+.cb-scope-btn.active {
+    background-color: #2563EB;
+    color: #FFFFFF;
+    font-weight: 600;
+    box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+}
+
+/* Badge chỉ đọc trên Audit Log */
+.cb-readonly-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.22rem 0.65rem;
+    border-radius: 9999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    background-color: #F1F5F9;
+    color: #475569;
+    border: 1px solid #CBD5E1;
+}
+
+[data-theme="dark"] .cb-readonly-badge {
+    background-color: #1E293B;
+    color: #CBD5E1;
+    border-color: #334155;
+}
+
+/* IP copy nhanh trên Audit Log */
+.cb-ip-copy {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.78rem;
+    padding: 0.18rem 0.45rem;
+    border-radius: 6px;
+    background-color: var(--cb-soft);
+    color: var(--cb-text);
+    border: 1px solid var(--cb-border);
+    cursor: pointer;
+    transition: border-color 140ms ease, color 140ms ease;
+}
+
+.cb-ip-copy:hover {
+    border-color: #2563EB;
+    color: #2563EB;
+}
+
+/* Polish select / option / optgroup & Drawer trên Dark Mode */
+[data-theme="dark"] .form-select option,
+[data-theme="dark"] .form-select optgroup {
+    background-color: #0F172A;
+    color: #F1F5F9;
+}
+
+[data-theme="dark"] .offcanvas-header,
+[data-theme="dark"] .modal-header,
+[data-theme="dark"] .modal-footer {
+    border-color: #1F2937 !important;
+}
+
+[data-theme="dark"] .cb-mini-step {
+    background-color: #334155;
+}
+
+[data-theme="dark"] .cb-mini-step.done { background-color: #10B981; }
+[data-theme="dark"] .cb-mini-step.active { background-color: #3B82F6; }
+[data-theme="dark"] .cb-mini-step.otp { background-color: #F97316; }
+[data-theme="dark"] .cb-mini-step.cancelled { background-color: #EF4444; }
+
+.cb-drawer-detail {
+    width: 440px !important;
+    max-width: 100vw !important;
+}
+
+.cb-raw-pre {
+    background-color: var(--cb-soft);
+    border: 1px solid var(--cb-border);
+    border-radius: 8px;
+    padding: 0.75rem;
+    font-size: 0.76rem;
+    white-space: pre-wrap;
+    word-break: break-word;
+    margin-bottom: 0;
+}
+
+.cb-mini-progress-4 {
+    max-width: 136px;
+}
+
+/* Role badges tương phản chuẩn Dark Mode */
+[data-theme="dark"] .badge-role-user {
+    background-color: #1E293B;
+    color: #CBD5E1;
+    border-color: #334155;
+}
+
+[data-theme="dark"] .badge-role-manager {
+    background-color: rgba(59, 130, 246, 0.2);
+    color: #93C5FD;
+    border-color: rgba(59, 130, 246, 0.45);
+}
+
+[data-theme="dark"] .badge-role-admin {
+    background-color: rgba(236, 72, 153, 0.18);
+    color: #F9A8D4;
+    border-color: rgba(236, 72, 153, 0.4);
+}
+
+/* Inline validation chữ đỏ rõ nét ở cả Light Mode & Dark Mode */
+.cb-field-error,
+.invalid-feedback {
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: #DC2626;
+    margin-top: 0.28rem;
+}
+
+.form-control.is-invalid,
+.form-select.is-invalid,
+textarea.form-control.is-invalid {
+    border-color: #EF4444;
+}
+
+[data-theme="dark"] .cb-field-error,
+[data-theme="dark"] .invalid-feedback {
+    color: #F87171;
+}
+
+[data-theme="dark"] .form-control.is-invalid,
+[data-theme="dark"] .form-select.is-invalid,
+[data-theme="dark"] textarea.form-control.is-invalid {
+    border-color: #F87171;
+}
+
+/* ============================================================================
+   TRANG /admin/users: TÁCH BẠCH 3 VAI TRÒ, KPI MÀU & MENU THAO TÁC GỌN
+   ============================================================================ */
+.cb-top-slate { border-top-color: #64748B; }
+.cb-top-violet { border-top-color: #A855F7; }
+.cb-top-cyan { border-top-color: #06B6D4; }
+
+.cb-text-violet { color: #7C3AED; }
+.cb-text-cyan { color: #0891B2; }
+
+[data-theme="dark"] .cb-text-violet { color: #C084FC; }
+[data-theme="dark"] .cb-text-cyan { color: #22D3EE; }
+
+/* Badge số lượng trung tính cho tab vai trò (không dùng màu đỏ) */
+.cb-tab-count-neutral {
+    background-color: #E2E8F0;
+    color: #334155;
+}
+
+.cb-status-tab.active .cb-tab-count-neutral {
+    background-color: rgba(255, 255, 255, 0.24);
+    color: #FFFFFF;
+}
+
+[data-theme="dark"] .cb-tab-count-neutral {
+    background-color: #334155;
+    color: #E2E8F0;
+}
+
+[data-theme="dark"] .cb-status-tab.active .cb-tab-count-neutral {
+    background-color: rgba(255, 255, 255, 0.22);
+    color: #FFFFFF;
+}
+
+/* Vạch nhấn trái cho 3 nhóm tài khoản trong tab Tất cả */
+.cb-role-section-header {
+    border-left: 4px solid #64748B;
+}
+
+.cb-role-section-admin { border-left-color: #A855F7; }
+.cb-role-section-manager { border-left-color: #2563EB; }
+.cb-role-section-user { border-left-color: #06B6D4; }
+
+/* Màu avatar fallback theo vai trò */
+.cb-avatar-admin {
+    background: linear-gradient(135deg, #A855F7, #EC4899);
+}
+
+.cb-avatar-manager {
+    background: linear-gradient(135deg, #2563EB, #38BDF8);
+}
+
+.cb-avatar-user {
+    background: linear-gradient(135deg, #06B6D4, #10B981);
+}
+
+/* Đồng bộ độ rộng cột giữa 3 bảng nhóm và tránh cắt menu dropdown ⋮ trên Desktop */
+.cb-users-table {
+    table-layout: fixed;
+    min-width: 720px;
+}
+
+.cb-col-user { width: 34%; }
+.cb-col-balance { width: 17%; }
+.cb-col-status { width: 14%; }
+.cb-col-date { width: 12%; }
+.cb-col-actions { width: 23%; }
+
+@media (min-width: 992px) {
+    .cb-users-table-wrap {
+        overflow: visible;
+    }
+}
+
+/* ============================================================================
+   BADGE THÔNG BÁO SẠCH MẮT CHO THANH TAB ĐƠN HÀNG (LIGHT & DARK MODE)
+   ============================================================================ */
+.cb-tab-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 9999px;
+    background-color: #EF4444;
+    display: inline-block;
+    flex-shrink: 0;
+}
+
+.cb-status-tab.active .cb-tab-dot {
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.78);
+}
+
+/* Tab cần hành động ngay khi CÓ đơn mới chưa xem: đỏ dịu gọn */
+.cb-tab-badge-urgent-new {
+    background-color: rgba(239, 68, 68, 0.92);
+    color: #FFFFFF;
+}
+
+.cb-status-tab.active .cb-tab-badge-urgent-new {
+    background-color: #EF4444;
+    color: #FFFFFF;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.45);
+}
+
+/* Tab cần hành động ngay khi ĐÃ xem: pill đỏ nhạt dịu mắt, vẫn giữ số */
+.cb-tab-badge-urgent-seen {
+    background-color: rgba(239, 68, 68, 0.14);
+    color: #DC2626;
+    border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+[data-theme="dark"] .cb-tab-badge-urgent-seen {
+    background-color: rgba(239, 68, 68, 0.18);
+    color: #FCA5A5;
+    border-color: rgba(248, 113, 113, 0.38);
+}
+
+.cb-status-tab.active .cb-tab-badge-urgent-seen {
+    background-color: rgba(255, 255, 255, 0.22);
+    color: #FFFFFF;
+    border-color: rgba(255, 255, 255, 0.38);
+}
+
+/* Tab đang xử lý / chờ phía bên kia: KHÔNG dùng màu đỏ */
+.cb-tab-badge-info {
+    background-color: rgba(59, 130, 246, 0.12);
+    color: #1D4ED8;
+}
+
+[data-theme="dark"] .cb-tab-badge-info {
+    background-color: rgba(59, 130, 246, 0.22);
+    color: #93C5FD;
+}
+
+.cb-status-tab.active .cb-tab-badge-info {
+    background-color: rgba(255, 255, 255, 0.24);
+    color: #FFFFFF;
+}
+
+/* Khung cuộn dọc cho danh sách Hoạt động mới nhất (cân đối chiều cao với biểu đồ 7 ngày) */
+.cb-activity-scroll {
+    max-height: 290px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding-left: 6px;
+    padding-right: 4px;
+}
+
+.cb-activity-link {
+    display: block;
+    padding: 0.35rem 0.5rem;
+    margin: -0.35rem -0.5rem;
+    border-radius: 8px;
+    color: inherit;
+    transition: background-color 0.15s ease;
+}
+
+.cb-activity-link:hover {
+    background-color: rgba(37, 99, 235, 0.06);
+    color: inherit;
+}
+
+.cb-activity-code {
+    color: #0F172A;
+}
+
+[data-theme="dark"] .cb-activity-link:hover {
+    background-color: rgba(59, 130, 246, 0.12);
+}
+
+[data-theme="dark"] .cb-activity-code {
+    color: #F1F5F9;
+}
+
+/* ============================================================================
+   AUTH DOODLE 3D FLIP CARD (Bám sát bản gốc Uiverse.io by mamyapro123)
+   + Font Patrick Hand + Auto-height + Dark Mode đồng bộ
+   ============================================================================ */
+:root {
+    --cb-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.cb-auth-doodle-page {
+    min-height: calc(100vh - 130px);
+    padding: 3rem 1rem 3.5rem;
+    flex-grow: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow-x: clip;
+}
+
+[data-theme="dark"] .cb-auth-doodle-page {
+    background-color: #0f172a;
+}
+
+/* From Uiverse.io by mamyapro123 */
+.doodle-wrapper {
+    /* Color Palette */
+    --ink: #323232;
+    --paper-front: #fff9e6;
+    --paper-back: #e6f0ff;
+    --bg-color: #ffffff;
+    --primary-btn: #ff6b6b;
+    --primary-btn-hover: #ff5252;
+    --secondary-btn: #4ecdc4;
+    --secondary-btn-hover: #3bbfb6;
+    --switch-bg: #ffe66d;
+    --input-focus: #2d8cf0;
+    --paper-line: rgba(0, 0, 0, 0.06);
+    --input-focus-bg: #fffdf5;
+
+    /* Sizing (mở rộng theo yêu cầu, chiều cao tự co giãn) */
+    --card-width: min(400px, calc(100vw - 2rem));
+    --input-width: 100%;
+    --input-height: 42px;
+    --btn-height: 42px;
+
+    --border-width: 2px;
+    --shadow-offset: 4px;
+
+    /* Doodle Border Radiuses */
+    --sketch-radius-1: 8px 24px 8px 24px / 24px 8px 24px 8px;
+    --sketch-radius-2: 24px 8px 24px 8px / 8px 24px 8px 24px;
+    --sketch-radius-btn: 16px 5px 16px 5px / 5px 16px 5px 16px;
+
+    font-family: "Patrick Hand", cursive, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    box-sizing: border-box;
+    width: 100%;
+}
+
+/* Dark mode: giữ nguyên nét viền mực / bóng cứng / kẻ ngang giấy, chỉ đổi sang tông tối */
+[data-theme="dark"] .doodle-wrapper {
+    --ink: #e2e8f0;
+    --paper-front: #1e293b;
+    --paper-back: #172554;
+    --bg-color: #0f172a;
+    --paper-line: rgba(226, 232, 240, 0.08);
+    --input-focus-bg: #162033;
+}
+
+/* Hide Checkbox Visually but keep accessible */
+.doodle-toggle {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+/* Header & Switch */
+.doodle-header {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 25px;
+    z-index: 5;
+}
+
+.doodle-mode-text {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--ink);
+    transition: opacity 0.3s;
+    user-select: none;
+}
+
+.doodle-toggle:not(:checked) ~ .doodle-header .signup-text {
+    opacity: 0.5;
+}
+
+.doodle-toggle:checked ~ .doodle-header .login-text {
+    opacity: 0.5;
+}
+
+.doodle-switch-label {
+    position: relative;
+    display: inline-block;
+    width: 50px;
+    height: 24px;
+    background-color: var(--switch-bg);
+    border: var(--border-width) solid var(--ink);
+    border-radius: 20px;
+    cursor: pointer;
+    box-shadow: 2px 2px 0px var(--ink);
+    transition: transform 0.1s, box-shadow 0.1s;
+}
+
+.doodle-switch-label:active {
+    transform: translate(2px, 2px);
+    box-shadow: 0px 0px 0px var(--ink);
+}
+
+.doodle-switch-handle {
+    position: absolute;
+    top: 2px;
+    left: 3px;
+    width: 16px;
+    height: 16px;
+    background-color: #ffffff;
+    border: var(--border-width) solid #323232;
+    border-radius: 50%;
+    transition: transform 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+}
+
+.doodle-toggle:checked ~ .doodle-header .doodle-switch-label .doodle-switch-handle {
+    transform: translateX(24px);
+}
+
+/* 3D Scene Setup (auto-height để không bao giờ tràn/cắt form tiếng Việt) */
+.doodle-card-scene {
+    position: relative;
+    perspective: 1000px;
+    width: var(--card-width);
+    height: auto;
+    z-index: 2;
+}
+
+/* Decorative SVGs (giữ nguyên tọa độ và keyframe gốc) */
+.doodle-svg {
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+}
+
+.doodle-star {
+    top: -25px;
+    left: -35px;
+    width: 48px;
+    height: 48px;
+    animation: float-star 4s ease-in-out infinite;
+}
+
+.doodle-sparkle {
+    bottom: -20px;
+    right: -25px;
+    width: 40px;
+    height: 40px;
+    animation: float-sparkle 4s ease-in-out infinite 1s;
+}
+
+.doodle-swirl {
+    top: 30px;
+    right: -30px;
+    width: 32px;
+    height: 32px;
+    animation: float-swirl 4s ease-in-out infinite 2s;
+}
+
+@keyframes float-star {
+    0%, 100% {
+        transform: translateY(0) rotate(-15deg);
+    }
+    50% {
+        transform: translateY(-8px) rotate(-10deg);
+    }
+}
+
+@keyframes float-sparkle {
+    0%, 100% {
+        transform: translateY(0) rotate(10deg);
+    }
+    50% {
+        transform: translateY(-8px) rotate(15deg);
+    }
+}
+
+@keyframes float-swirl {
+    0%, 100% {
+        transform: translateY(0) rotate(0deg);
+    }
+    50% {
+        transform: translateY(-8px) rotate(5deg);
+    }
+}
+
+/* Card Inner & Faces (CSS Grid 1/1 để 2 mặt chồng nhau và tự giãn chiều cao theo mặt cao hơn) */
+.doodle-card-inner {
+    display: grid;
+    grid-template-columns: 1fr;
+    width: 100%;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.8s cubic-bezier(0.4, 0.2, 0.2, 1);
+}
+
+.doodle-toggle:checked ~ .doodle-card-scene .doodle-card-inner {
+    transform: rotateY(180deg);
+}
+
+.doodle-card-front,
+.doodle-card-back {
+    grid-area: 1 / 1;
+    position: relative;
+    width: 100%;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 28px 26px 26px;
+    box-sizing: border-box;
+    border: var(--border-width) solid var(--ink);
+    border-radius: var(--sketch-radius-1);
+    box-shadow: var(--shadow-offset) var(--shadow-offset) 0px var(--ink);
+    color: var(--ink);
+
+    /* Lined Notebook Paper Effect */
+    background-image: repeating-linear-gradient(
+        transparent,
+        transparent 28px,
+        var(--paper-line) 28px,
+        var(--paper-line) 30px
+    );
+    background-position: 0 15px;
+}
+
+.doodle-card-front {
+    background-color: var(--paper-front);
+}
+
+.doodle-card-back {
+    background-color: var(--paper-back);
+    transform: rotateY(180deg);
+    border-radius: var(--sketch-radius-2);
+}
+
+/* Typography & Forms */
+.doodle-title {
+    font-size: 30px;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 16px 0;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    transform: rotate(-3deg);
+    text-shadow: 1px 1px 0px rgba(0, 0, 0, 0.1);
+    text-align: center;
+}
+
+.doodle-title-alt {
+    transform: rotate(2deg);
+    margin: 4px 0 14px 0;
+}
+
+.doodle-subtitle {
+    font-size: 16px;
+    color: var(--ink);
+    opacity: 0.78;
+    text-align: center;
+    margin: -8px 0 16px;
+    line-height: 1.35;
+}
+
+.doodle-form {
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+    width: 100%;
+    align-items: center;
+}
+
+.doodle-input-wrapper {
+    position: relative;
+    width: 100%;
+}
+
+.doodle-pw-wrap {
+    position: relative;
+    width: 100%;
+}
+
+/* Inputs */
+.doodle-input {
+    width: var(--input-width);
+    height: var(--input-height);
+    padding: 6px 15px;
+    box-sizing: border-box;
+    font-family: inherit;
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--ink);
+    background-color: var(--bg-color);
+    border: var(--border-width) solid var(--ink);
+    border-radius: var(--sketch-radius-1);
+    box-shadow: 3px 3px 0px var(--ink);
+    outline: none;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.doodle-input-pw {
+    padding-right: 42px;
+}
+
+.doodle-input::placeholder {
+    color: #666666;
+    opacity: 0.72;
+    font-size: 15.5px;
+}
+
+[data-theme="dark"] .doodle-input::placeholder {
+    color: #94a3b8;
+    opacity: 0.72;
+}
+
+.doodle-input:hover {
+    transform: translateY(-2px);
+    box-shadow: 4px 4px 0px var(--ink);
+}
+
+.doodle-input:focus,
+.doodle-input:focus-visible {
+    border: var(--border-width) solid var(--input-focus);
+    border-radius: var(--sketch-radius-2);
+    background-color: var(--input-focus-bg);
+    box-shadow: 4px 4px 0px var(--ink);
+}
+
+.doodle-input.is-invalid {
+    border-color: #ef4444;
+}
+
+.doodle-input[readonly] {
+    opacity: 0.8;
+    cursor: default;
+}
+
+.doodle-pw-toggle {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: transparent;
+    border: none;
+    color: var(--ink);
+    opacity: 0.72;
+    cursor: pointer;
+    padding: 4px 6px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 0.15s ease;
+}
+
+.doodle-pw-toggle:hover {
+    opacity: 1;
+}
+
+/* Inline validation chữ đỏ rõ nét bên dưới ô Doodle */
+.doodle-wrapper .invalid-feedback,
+.doodle-wrapper .cb-field-error {
+    font-family: "Patrick Hand", cursive, sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    color: #dc2626;
+    text-align: left;
+    margin-top: 5px;
+    padding-left: 4px;
+}
+
+[data-theme="dark"] .doodle-wrapper .invalid-feedback,
+[data-theme="dark"] .doodle-wrapper .cb-field-error {
+    color: #fca5a5;
+}
+
+/* Buttons */
+.doodle-btn {
+    margin: 8px 0 4px;
+    min-width: 155px;
+    height: var(--btn-height);
+    padding: 0 22px;
+    font-family: inherit;
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: #323232;
+    background-color: var(--primary-btn);
+    border: var(--border-width) solid var(--ink);
+    border-radius: var(--sketch-radius-btn);
+    box-shadow: 4px 4px 0px var(--ink);
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+    transform: rotate(-1deg);
+}
+
+.doodle-btn-alt {
+    background-color: var(--secondary-btn);
+    transform: rotate(1deg);
+}
+
+.doodle-btn:hover:not(:disabled) {
+    background-color: var(--primary-btn-hover);
+    transform: translateY(-2px) rotate(-2deg);
+    box-shadow: 5px 5px 0px var(--ink);
+}
+
+.doodle-btn-alt:hover:not(:disabled) {
+    background-color: var(--secondary-btn-hover);
+    transform: translateY(-2px) rotate(2deg);
+}
+
+.doodle-btn:active:not(:disabled) {
+    transform: translate(3px, 3px) rotate(0deg);
+    box-shadow: 0px 0px 0px var(--ink);
+}
+
+.doodle-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* Title Wiggle on Hover */
+.doodle-card-scene:hover .doodle-title {
+    animation: doodle-wiggle 0.5s ease-in-out;
+}
+
+@keyframes doodle-wiggle {
+    0%, 100% {
+        transform: rotate(-3deg);
+    }
+    25% {
+        transform: rotate(2deg);
+    }
+    50% {
+        transform: rotate(-4deg);
+    }
+    75% {
+        transform: rotate(1deg);
+    }
+}
+
+.doodle-link {
+    color: var(--ink);
+    font-size: 16px;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    opacity: 0.85;
+    transition: opacity 0.15s ease;
+}
+
+.doodle-link:hover {
+    color: var(--input-focus);
+    opacity: 1;
+}
+
+.doodle-alert {
+    width: 100%;
+    padding: 8px 12px;
+    margin-bottom: 12px;
+    border: var(--border-width) solid var(--ink);
+    border-radius: 10px;
+    box-shadow: 2px 2px 0px var(--ink);
+    font-size: 15px;
+    line-height: 1.3;
+    background-color: var(--bg-color);
+    color: var(--ink);
+}
+
+.doodle-alert-danger {
+    background-color: #fee2e2;
+    color: #991b1b;
+}
+
+.doodle-alert-success {
+    background-color: #d1fae5;
+    color: #065f46;
+}
+
+[data-theme="dark"] .doodle-alert-danger {
+    background-color: rgba(239, 68, 68, 0.22);
+    color: #fecaca;
+}
+
+[data-theme="dark"] .doodle-alert-success {
+    background-color: rgba(16, 185, 129, 0.22);
+    color: #a7f3d0;
+}
+
+/* Đường ngăn & Nút Google pill đồng bộ nét mực Doodle */
+.doodle-divider {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    width: 100%;
+    margin: 14px 0 10px;
+    color: var(--ink);
+    opacity: 0.72;
+    font-size: 16px;
+}
+
+.doodle-divider::before,
+.doodle-divider::after {
+    content: "";
+    flex: 1;
+    height: 1.5px;
+    background-color: var(--ink);
+    opacity: 0.4;
+}
+
+.cb-google-btn {
+    width: 100%;
+    height: 42px;
+    border-radius: 9999px;
+    border: 2px solid var(--ink);
+    background-color: var(--bg-color);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 16.5px;
+    font-weight: 700;
+    box-shadow: 3px 3px 0px var(--ink);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    text-decoration: none;
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.cb-google-btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 4px 4px 0px var(--ink);
+    color: var(--ink);
+}
+
+.cb-google-btn:active:not(:disabled) {
+    transform: translate(2px, 2px);
+    box-shadow: 0px 0px 0px var(--ink);
+}
+
+.cb-google-btn:disabled {
+    opacity: 0.62;
+    cursor: not-allowed;
+}
+
+.doodle-google-note {
+    font-size: 13.5px;
+    color: var(--ink);
+    opacity: 0.7;
+    text-align: center;
+    margin-top: 6px;
+}
+
+/* 6 ô nhập OTP trên thẻ giấy Doodle */
+.cb-otp-grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0.45rem;
+    width: 100%;
+}
+
+.cb-otp-digit {
+    height: 50px;
+    text-align: center;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 1.3rem;
+    font-weight: 700;
+    border-radius: 10px;
+    border: 2px solid var(--ink);
+    box-shadow: 2px 2px 0px var(--ink);
+    background-color: var(--bg-color);
+    color: var(--ink);
+    transition: border-color 150ms var(--cb-ease-out), transform 150ms var(--cb-ease-out), box-shadow 150ms var(--cb-ease-out);
+}
+
+.cb-otp-digit:focus {
+    outline: none;
+    border-color: var(--input-focus);
+    transform: translateY(-1px);
+    box-shadow: 3px 3px 0px var(--ink);
+}
+
+.cb-otp-digit.is-invalid {
+    border-color: #ef4444;
+}
+
+/* Card radio chọn phương thức thanh toán trên /orders/new */
+.cb-pay-card {
+    border: 1.5px solid var(--cb-border);
+    border-radius: 12px;
+    padding: 1rem;
+    cursor: pointer;
+    background-color: var(--cb-surface);
+    transition: border-color 150ms var(--cb-ease-out), background-color 150ms var(--cb-ease-out),
+        transform 120ms var(--cb-ease-out);
+}
+
+.cb-pay-card:hover {
+    border-color: #60A5FA;
+}
+
+.cb-pay-card.selected {
+    border-color: #2563EB;
+    background-color: rgba(37, 99, 235, 0.05);
+}
+
+.cb-pay-card.cb-pay-card-emerald.selected {
+    border-color: #10B981;
+    background-color: rgba(16, 185, 129, 0.07);
+}
+
+.cb-pay-card:active {
+    transform: scale(0.99);
+}
+
+[data-theme="dark"] .cb-pay-card.selected {
+    background-color: rgba(59, 130, 246, 0.12);
+    border-color: #60A5FA;
+}
+
+[data-theme="dark"] .cb-pay-card.cb-pay-card-emerald.selected {
+    background-color: rgba(16, 185, 129, 0.14);
+    border-color: #34D399;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+    }
+}

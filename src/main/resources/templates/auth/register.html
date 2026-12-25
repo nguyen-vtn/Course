@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head th:replace="~{fragments/head :: head('Đăng ký tài khoản')}"></head>
+<body>
+<header th:replace="~{fragments/header :: header}"></header>
+
+<main class="cb-auth-doodle-page">
+    <div th:replace="~{fragments/auth-shell :: doodleFlipAuthCard(${isRegisterMode}, ${googleOAuthEnabled})}"></div>
+</main>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<script th:src="@{/js/auth-doodle.js}"></script>
+</body>
+</html>

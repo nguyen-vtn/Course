@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head th:replace="~{fragments/head :: head('Thông báo hệ thống')}"></head>
+<body>
+<header th:replace="~{fragments/header :: header}"></header>
+
+<main class="container py-5 flex-grow-1 d-flex align-items-center justify-content-center">
+    <div class="col-12 col-md-7 col-lg-5">
+        <div class="cb-card p-4 p-md-5 text-center">
+            <div class="display-5 fw-bold text-primary mb-2" th:text="${statusCode != null ? statusCode : 500}">403</div>
+            <h1 class="h4 fw-bold mb-2" th:text="${errorTitle != null ? errorTitle : 'Đã xảy ra lỗi'}">Truy cập bị từ chối</h1>
+            <p class="text-secondary mb-4" th:text="${errorMessage != null ? errorMessage : 'Vui lòng thử lại sau.'}">
+                Bạn không có quyền truy cập trang này.
+            </p>
+            <div class="d-flex justify-content-center gap-3 flex-wrap">
+                <a th:href="@{/dashboard}" class="cb-cta-sweep"><span>Về bảng điều khiển</span></a>
+                <a th:href="@{/}" class="cb-cta-sweep cb-cta-sweep-outline"><span>Trang chủ</span></a>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

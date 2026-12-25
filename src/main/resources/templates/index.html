@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="vi">
+<head th:replace="~{fragments/head :: head('Trang chủ')}"></head>
+<body>
+<header th:replace="~{fragments/header :: header}"></header>
+
+<main class="flex-grow-1">
+    <!-- Hero Section -->
+    <section class="cb-hero py-5 border-bottom">
+        <div class="container py-lg-4">
+            <div class="row align-items-center g-5">
+                <div class="col-lg-7">
+                    <span class="badge rounded-pill text-bg-primary bg-opacity-10 text-primary px-3 py-2 mb-3 fw-semibold">
+                        <i class="bi bi-shield-lock me-1"></i> Bảo mật chuẩn ngân hàng &middot; Theo dõi minh bạch
+                    </span>
+                    <h1 class="display-5 fw-bold lh-sm mb-3">
+                        Đặt lịch làm thuê khóa học <span class="text-primary">nhanh gọn &amp; an toàn</span>
+                    </h1>
+                    <p class="lead text-secondary mb-4">
+                        Gửi thông tin khóa học một lần, theo dõi tiến độ theo thời gian thực và bảo vệ tuyệt đối mật khẩu tài khoản bằng chuẩn mã hóa ngân hàng.
+                    </p>
+                    <div class="d-flex flex-wrap gap-3 align-items-center">
+                        <th:block sec:authorize="isAnonymous()">
+                            <a th:href="@{/register}" class="cb-cta-sweep cb-cta-sweep-lg">
+                                <i class="bi bi-person-plus"></i>
+                                <span>Tạo tài khoản ngay</span>
+                            </a>
+                            <a th:href="@{/login}" class="cb-cta-sweep cb-cta-sweep-lg cb-cta-sweep-outline">
+                                <span>Đăng nhập hệ thống</span>
+                            </a>
+                        </th:block>
+                        <th:block sec:authorize="isAuthenticated()">
+                            <a sec:authorize="hasAnyRole('USER','MANAGER')"
+                               th:href="@{/orders/new}"
+                               class="cb-cta-sweep cb-cta-sweep-lg">
+                                <i class="bi bi-calendar-plus"></i>
+                                <span>Đặt lịch làm course</span>
+                            </a>
+                            <a th:href="@{/dashboard}" class="cb-cta-sweep cb-cta-sweep-lg cb-cta-sweep-outline">
+                                <span>Vào bảng điều khiển</span>
+                            </a>
+                        </th:block>
+                    </div>
+                </div>
+
+                <!-- Card tóm tắt trạng thái minh họa -->
+                <div class="col-lg-5">
+                    <div class="cb-card p-4">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <span class="fw-bold">Theo dõi trạng thái rõ ràng</span>
+                            <span class="small text-secondary">5 giai đoạn</span>
+                        </div>
+                        <div class="cb-vtl" role="list">
+                            <div class="cb-vtl-item" role="listitem">
+                                <span class="cb-vtl-bullet cb-vtl-PENDING" aria-hidden="true"><i class="bi bi-hourglass-split"></i></span>
+                                <div class="cb-vtl-content d-flex justify-content-between align-items-center gap-2 p-2 rounded cb-sub-panel">
+                                    <span class="small fw-medium">1. Đơn mới tiếp nhận</span>
+                                    <span class="cb-badge badge-pending">Chờ xử lý</span>
+                                </div>
+                            </div>
+                            <div class="cb-vtl-item" role="listitem">
+                                <span class="cb-vtl-bullet cb-vtl-NEED_OTP" aria-hidden="true"><i class="bi bi-key-fill"></i></span>
+                                <div class="cb-vtl-content d-flex justify-content-between align-items-center gap-2 p-2 rounded cb-sub-panel">
+                                    <span class="small fw-medium">2. Cần mã xác nhận Google</span>
+                                    <span class="cb-badge badge-need-otp">Cần OTP</span>
+                                </div>
+                            </div>
+                            <div class="cb-vtl-item" role="listitem">
+                                <span class="cb-vtl-bullet cb-vtl-IN_PROGRESS" aria-hidden="true"><i class="bi bi-lightning-charge-fill"></i></span>
+                                <div class="cb-vtl-content d-flex justify-content-between align-items-center gap-2 p-2 rounded cb-sub-panel">
+                                    <span class="small fw-medium">3. Đội ngũ đang thực hiện</span>
+                                    <span class="cb-badge badge-in-progress">Đang thực hiện</span>
+                                </div>
+                            </div>
+                            <div class="cb-vtl-item" role="listitem">
+                                <span class="cb-vtl-bullet cb-vtl-COMPLETED" aria-hidden="true"><i class="bi bi-check2"></i></span>
+                                <div class="cb-vtl-content d-flex justify-content-between align-items-center gap-2 p-2 rounded cb-sub-panel">
+                                    <span class="small fw-medium">4. Bàn giao khóa học</span>
+                                    <span class="cb-badge badge-completed">Hoàn thành</span>
+                                </div>
+                            </div>
+                            <div class="cb-vtl-item" role="listitem">
+                                <span class="cb-vtl-bullet cb-vtl-CANCELLED" aria-hidden="true"><i class="bi bi-x"></i></span>
+                                <div class="cb-vtl-content d-flex justify-content-between align-items-center gap-2 p-2 rounded cb-sub-panel">
+                                    <span class="small fw-medium">5. Khách hủy trước khi làm</span>
+                                    <span class="cb-badge badge-cancelled">Đã hủy</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Quy trình 3 bước cho người mới -->
+    <section class="py-5">
+        <div class="container">
+            <div class="text-center mb-5">
+                <h2 class="fw-bold mb-2">Quy trình 3 bước đơn giản</h2>
+                <p class="text-secondary mb-0">Người dùng mới chỉ mất chưa đến 2 phút để hoàn tất đặt lịch.</p>
+            </div>
+
+            <div class="row g-4">
+                <div class="col-md-4">
+                    <div class="cb-card p-4 h-100">
+                        <div class="cb-step-number mb-3">1</div>
+                        <h5 class="fw-bold">Tạo tài khoản</h5>
+                        <p class="text-secondary mb-0">
+                            Đăng ký nhanh bằng email cá nhân và mật khẩu mạnh. Hỗ trợ khôi phục mật khẩu bằng mã OTP 6 số gửi qua email.
+                        </p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="cb-card p-4 h-100">
+                        <div class="cb-step-number mb-3">2</div>
+                        <h5 class="fw-bold">Đặt lịch làm course</h5>
+                        <p class="text-secondary mb-0">
+                            Chọn phương thức <strong>Tài khoản Course</strong> (mã hóa AES-256) hoặc <strong>Tài khoản Google</strong> (liên hệ qua Zalo / Facebook lấy mã).
+                        </p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="cb-card p-4 h-100">
+                        <div class="cb-step-number mb-3">3</div>
+                        <h5 class="fw-bold">Theo dõi tiến độ</h5>
+                        <p class="text-secondary mb-0">
+                            Xem deadline dự kiến, ghi chú cập nhật từ người phụ trách và lịch sử từng lần thay đổi trạng thái trên Dashboard.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Khối kết cuối gọn kiểu Fairweather (chỉ hiển thị trên trang chủ công khai) -->
+    <section class="cb-closing-cta">
+        <div class="container">
+            <div class="cb-closing-cta-inner">
+                <h2 class="cb-closing-cta-title">Sẵn sàng bắt đầu khóa học của bạn?</h2>
+                <p class="cb-closing-cta-desc">
+                    Tạo đơn nhanh trong chưa đầy 1 phút, theo dõi tiến độ minh bạch và thanh toán tiện lợi qua ví hoặc VietQR.
+                </p>
+                <div class="d-flex flex-wrap justify-content-center align-items-center gap-3">
+                    <th:block sec:authorize="isAnonymous()">
+                        <a th:href="@{/register}" class="cb-cta-sweep cb-cta-sweep-lg">
+                            <span>Đặt lịch ngay</span>
+                        </a>
+                        <a th:href="@{/login}" class="cb-cta-sweep cb-cta-sweep-lg cb-cta-sweep-outline">
+                            <span>Đăng nhập</span>
+                        </a>
+                    </th:block>
+                    <th:block sec:authorize="isAuthenticated()">
+                        <a sec:authorize="hasAnyRole('USER','MANAGER')"
+                           th:href="@{/orders/new}"
+                           class="cb-cta-sweep cb-cta-sweep-lg">
+                            <span>Đặt lịch ngay</span>
+                        </a>
+                        <a th:href="@{/dashboard}" class="cb-cta-sweep cb-cta-sweep-lg cb-cta-sweep-outline">
+                            <span>Vào bảng điều khiển</span>
+                        </a>
+                    </th:block>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

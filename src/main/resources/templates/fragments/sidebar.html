@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+<!-- Menu điều hướng KeroUI dùng chung cho Sidebar Desktop và Offcanvas Mobile -->
+<div th:fragment="navItems">
+    <div class="cb-sidebar-heading">Menu chính</div>
+    <a th:href="@{/dashboard}"
+       class="cb-nav-link"
+       th:classappend="${currentUri != null && currentUri.startsWith('/dashboard') ? 'active' : ''}">
+        <i class="bi bi-grid-1x2"></i>
+        <span class="cb-nav-label">Bảng điều khiển</span>
+    </a>
+    <a sec:authorize="hasAnyRole('USER','MANAGER')"
+       th:href="@{/orders/new}"
+       class="cb-nav-link"
+       th:classappend="${currentUri != null && (currentUri.equals('/orders/new') || currentUri.equals('/orders/create')) ? 'active' : ''}">
+        <i class="bi bi-calendar-plus"></i>
+        <span class="cb-nav-label">Đặt lịch làm course</span>
+    </a>
+
+    <div class="cb-sidebar-heading mt-3">Tài khoản</div>
+    <a th:href="@{/profile}"
+       class="cb-nav-link"
+       th:classappend="${currentUri != null && currentUri.startsWith('/profile') ? 'active' : ''}">
+        <i class="bi bi-person-circle"></i>
+        <span class="cb-nav-label">Hồ sơ cá nhân</span>
+    </a>
+    <button type="button"
+            class="cb-nav-link w-100 border-0 bg-transparent text-start"
+            data-bs-toggle="modal"
+            data-bs-target="#walletTopupModal">
+        <i class="bi bi-wallet2 text-success"></i>
+        <span class="cb-nav-label">Nạp tiền vào ví</span>
+    </button>
+
+    <th:block sec:authorize="hasAnyRole('MANAGER','ADMIN')">
+        <div class="cb-sidebar-heading mt-3">Cấu hình dịch vụ</div>
+        <button type="button"
+                class="cb-nav-link w-100 border-0 bg-transparent text-start"
+                data-bs-toggle="modal"
+                data-bs-target="#pricingModal">
+            <i class="bi bi-tag"></i>
+            <span class="cb-nav-label">Cài đặt giá môn</span>
+        </button>
+    </th:block>
+
+    <th:block sec:authorize="hasRole('ADMIN')">
+        <div class="cb-sidebar-heading mt-3">Quản trị hệ thống</div>
+        <a th:href="@{/admin/users}"
+           class="cb-nav-link"
+           th:classappend="${currentUri != null && currentUri.startsWith('/admin/users') ? 'active' : ''}">
+            <i class="bi bi-people"></i>
+            <span class="cb-nav-label">Quản lý tài khoản</span>
+        </a>
+        <a th:href="@{/admin/audit-logs}"
+           class="cb-nav-link"
+           th:classappend="${currentUri != null && currentUri.startsWith('/admin/audit-logs') ? 'active' : ''}">
+            <i class="bi bi-shield-check"></i>
+            <span class="cb-nav-label">Nhật ký kiểm toán</span>
+        </a>
+    </th:block>
+</div>
+
+<!-- Nút Đăng xuất tròn đỏ mở rộng (phỏng theo Uiverse vinodjangid07) -->
+<div th:fragment="logoutFooter" class="cb-sidebar-footer">
+    <form th:action="@{/logout}" method="post" class="m-0" novalidate data-skip-validation="true" data-no-loading="true">
+        <button type="submit" class="cb-logout-btn" aria-label="Đăng xuất" title="Đăng xuất">
+            <span class="cb-logout-sign" aria-hidden="true">
+                <svg viewBox="0 0 512 512">
+                    <path d="M377.9 105.9L500.7 228.7c7.2 7.2 11.3 17.1 11.3 27.3s-4.1 20.1-11.3 27.3L377.9 406.1c-6.4 6.4-15 9.9-24 9.9c-18.7 0-33.9-15.2-33.9-33.9l0-62.1-128 0c-17.7 0-32-14.3-32-32l0-64c0-17.7 14.3-32 32-32l128 0 0-62.1c0-18.7 15.2-33.9 33.9-33.9c9 0 17.6 3.6 24 9.9zM160 96L96 96c-17.7 0-32 14.3-32 32l0 256c0 17.7 14.3 32 32 32l64 0c17.7 0 32 14.3 32 32s-14.3 32-32 32l-64 0c-53 0-96-43-96-96L0 128C0 75 43 32 96 32l64 0c17.7 0 32 14.3 32 32s-14.3 32-32 32z"></path>
+                </svg>
+            </span>
+            <span class="cb-logout-text">Đăng xuất</span>
+        </button>
+    </form>
+</div>
+
+<!-- Sidebar cố định trên Desktop + Offcanvas trên Mobile -->
+<th:block th:fragment="sidebar">
+    <aside class="cb-sidebar d-none d-lg-flex flex-column">
+        <div class="flex-grow-1">
+            <div th:replace="~{fragments/sidebar :: navItems}"></div>
+        </div>
+        <div th:replace="~{fragments/sidebar :: logoutFooter}"></div>
+    </aside>
+
+    <div class="offcanvas offcanvas-start d-lg-none" tabindex="-1" id="mobileSidebar" aria-labelledby="mobileSidebarLabel">
+        <div class="offcanvas-header border-bottom">
+            <div class="d-flex align-items-center gap-2" id="mobileSidebarLabel">
+                <span th:replace="~{fragments/header :: brandLogo(32, 'mobile')}"></span>
+                <h5 class="offcanvas-title fw-bold mb-0">CourseBook</h5>
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Đóng"></button>
+        </div>
+        <div class="offcanvas-body d-flex flex-column">
+            <div class="flex-grow-1">
+                <div th:replace="~{fragments/sidebar :: navItems}"></div>
+            </div>
+            <div th:replace="~{fragments/sidebar :: logoutFooter}"></div>
+        </div>
+    </div>
+</th:block>
+</body>
+</html>

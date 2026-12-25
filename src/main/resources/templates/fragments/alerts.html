@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Toast thông báo nổi ở góc trên phải, tự động ẩn sau 3.8 giây để không đẩy giật layout -->
+<div th:fragment="alerts"
+     id="cbToastContainer"
+     class="toast-container cb-toast-container position-fixed top-0 end-0 p-3"
+     aria-live="polite"
+     aria-atomic="true">
+    <div th:if="${successMessage}"
+         class="toast cb-toast cb-toast-success align-items-center"
+         role="alert"
+         data-bs-delay="3800"
+         data-cb-auto-toast="true">
+        <div class="d-flex align-items-start gap-2 p-3">
+            <i class="bi bi-check-circle-fill text-success flex-shrink-0 mt-1"></i>
+            <div class="toast-body p-0 flex-grow-1 small fw-medium" th:text="${successMessage}">Thành công</div>
+            <button type="button" class="btn-close btn-sm flex-shrink-0" data-bs-dismiss="toast" aria-label="Đóng"></button>
+        </div>
+    </div>
+
+    <div th:if="${errorMessage}"
+         class="toast cb-toast cb-toast-danger align-items-center"
+         role="alert"
+         data-bs-delay="4500"
+         data-cb-auto-toast="true">
+        <div class="d-flex align-items-start gap-2 p-3">
+            <i class="bi bi-exclamation-triangle-fill text-danger flex-shrink-0 mt-1"></i>
+            <div class="toast-body p-0 flex-grow-1 small fw-medium" th:text="${errorMessage}">Có lỗi xảy ra</div>
+            <button type="button" class="btn-close btn-sm flex-shrink-0" data-bs-dismiss="toast" aria-label="Đóng"></button>
+        </div>
+    </div>
+
+    <div th:if="${infoMessage}"
+         class="toast cb-toast cb-toast-info align-items-center"
+         role="alert"
+         data-bs-delay="3800"
+         data-cb-auto-toast="true">
+        <div class="d-flex align-items-start gap-2 p-3">
+            <i class="bi bi-info-circle-fill text-primary flex-shrink-0 mt-1"></i>
+            <div class="toast-body p-0 flex-grow-1 small fw-medium" th:text="${infoMessage}">Thông báo</div>
+            <button type="button" class="btn-close btn-sm flex-shrink-0" data-bs-dismiss="toast" aria-label="Đóng"></button>
+        </div>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head th:replace="~{fragments/head :: head('Nhật ký kiểm toán hệ thống')}"></head>
+<body>
+<header th:replace="~{fragments/header :: header}"></header>
+
+<div class="cb-app-shell">
+    <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
+
+    <main class="cb-main-content">
+        <!-- Header + Badge Chỉ đọc + Nút Xuất CSV -->
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-start gap-3 mb-4">
+            <div>
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                    <h1 class="h4 fw-bold mb-0">Nhật ký kiểm toán hệ thống</h1>
+                    <span class="cb-readonly-badge">
+                        <i class="bi bi-lock-fill"></i>Chỉ đọc &middot; Không thể chỉnh sửa
+                    </span>
+                </div>
+                <p class="text-secondary small mb-0">
+                    Lưu vết toàn bộ thao tác bảo mật, đơn hàng, thanh toán và quản trị tài khoản kèm thời gian và địa chỉ IP.
+                </p>
+            </div>
+            <a th:href="@{/admin/audit-logs/export(group=${#strings.isEmpty(selectedGroup) ? null : selectedGroup}, action=${selectedAction != null ? selectedAction.name() : null}, keyword=${#strings.isEmpty(keyword) ? null : keyword}, fromDate=${fromDate}, toDate=${toDate})}"
+               class="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-2 px-3 py-2 fw-semibold flex-shrink-0">
+                <i class="bi bi-download"></i>
+                <span>Xuất CSV</span>
+            </a>
+        </div>
+
+        <div th:replace="~{fragments/alerts :: alerts}"></div>
+
+        <!-- 4 thẻ KPI từ dữ liệu thật (bấm để lọc nhanh) -->
+        <div class="row row-cols-2 row-cols-xl-4 g-3 mb-4">
+            <div class="col">
+                <a th:href="@{/admin/audit-logs}"
+                   class="cb-top-border-card cb-filter-card cb-top-blue h-100 d-block text-decoration-none"
+                   th:classappend="${#strings.isEmpty(selectedGroup) && selectedAction == null && fromDate == null && toDate == null} ? 'active'">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="small text-secondary fw-medium">Tổng sự kiện</span>
+                        <i class="bi bi-journal-text small text-primary"></i>
+                    </div>
+                    <div class="cb-mini-value text-primary cb-num" th:text="${auditStats.totalEvents}">0</div>
+                    <div class="small text-secondary mt-1">Toàn bộ bản ghi lưu vết</div>
+                </a>
+            </div>
+            <div class="col">
+                <a th:href="@{/admin/audit-logs(group='SECURITY')}"
+                   class="cb-top-border-card cb-filter-card cb-top-red h-100 d-block text-decoration-none"
+                   th:classappend="${selectedGroup == 'SECURITY'} ? 'active'">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="small text-secondary fw-medium">Thao tác nhạy cảm</span>
+                        <i class="bi bi-shield-exclamation small text-danger"></i>
+                    </div>
+                    <div class="cb-mini-value text-danger cb-num" th:text="${auditStats.sensitiveEvents}">0</div>
+                    <div class="small text-secondary mt-1">Xem mật khẩu, khóa / mở tài khoản</div>
+                </a>
+            </div>
+            <div class="col">
+                <a th:href="@{/admin/audit-logs(group='CONFIG')}"
+                   class="cb-top-border-card cb-filter-card cb-top-amber h-100 d-block text-decoration-none"
+                   th:classappend="${selectedGroup == 'CONFIG'} ? 'active'">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="small text-secondary fw-medium">Phân quyền &amp; Cấu hình</span>
+                        <i class="bi bi-sliders small text-warning"></i>
+                    </div>
+                    <div class="cb-mini-value text-warning-emphasis cb-num" th:text="${auditStats.permissionConfigEvents}">0</div>
+                    <div class="small text-secondary mt-1">Đổi vai trò, cập nhật giá môn</div>
+                </a>
+            </div>
+            <div class="col">
+                <a th:href="@{/admin/audit-logs(fromDate=${#temporals.format(#temporals.createToday(), 'yyyy-MM-dd')}, toDate=${#temporals.format(#temporals.createToday(), 'yyyy-MM-dd')})}"
+                   class="cb-top-border-card cb-filter-card cb-top-emerald h-100 d-block text-decoration-none"
+                   th:classappend="${fromDate != null && toDate != null && fromDate == toDate && fromDate.equals(#temporals.createToday())} ? 'active'">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="small text-secondary fw-medium">Phát sinh hôm nay</span>
+                        <i class="bi bi-calendar-check small text-success"></i>
+                    </div>
+                    <div class="cb-mini-value text-success cb-num" th:text="${auditStats.todayEvents}">0</div>
+                    <div class="small text-secondary mt-1">Sự kiện ghi nhận trong ngày</div>
+                </a>
+            </div>
+        </div>
+
+        <!-- Khối lọc 2 hàng + Bảng sự kiện -->
+        <div class="cb-card overflow-hidden">
+            <div class="p-3 border-bottom bg-white d-flex flex-column gap-3">
+                <!-- Hàng 1: Tab nhóm nhanh (Glider Segmented Tabs) -->
+                <nav class="cb-glider-tabs align-self-start" aria-label="Nhóm sự kiện kiểm toán">
+                    <span class="cb-glider" aria-hidden="true"></span>
+                    <a th:href="@{/admin/audit-logs(keyword=${#strings.isEmpty(keyword) ? null : keyword}, fromDate=${fromDate}, toDate=${toDate})}"
+                       class="cb-glider-tab"
+                       th:classappend="${#strings.isEmpty(selectedGroup) && selectedAction == null} ? 'active'">
+                        <span>Tất cả</span>
+                        <span th:if="${auditStats.totalEvents > 0}"
+                              class="cb-tab-count cb-tab-count-alert"
+                              th:text="${auditStats.totalEvents}">0</span>
+                    </a>
+                    <a th:href="@{/admin/audit-logs(group='SECURITY', keyword=${#strings.isEmpty(keyword) ? null : keyword}, fromDate=${fromDate}, toDate=${toDate})}"
+                       class="cb-glider-tab"
+                       th:classappend="${selectedGroup == 'SECURITY'} ? 'active'">
+                        <span>Bảo mật &amp; Mật khẩu</span>
+                        <span th:if="${auditStats.securityCount > 0}"
+                              class="cb-tab-count cb-tab-count-alert"
+                              th:text="${auditStats.securityCount}">0</span>
+                    </a>
+                    <a th:href="@{/admin/audit-logs(group='ORDERS', keyword=${#strings.isEmpty(keyword) ? null : keyword}, fromDate=${fromDate}, toDate=${toDate})}"
+                       class="cb-glider-tab"
+                       th:classappend="${selectedGroup == 'ORDERS'} ? 'active'">
+                        <span>Đơn hàng &amp; Thanh toán</span>
+                        <span th:if="${auditStats.ordersCount > 0}"
+                              class="cb-tab-count cb-tab-count-alert"
+                              th:text="${auditStats.ordersCount}">0</span>
+                    </a>
+                    <a th:href="@{/admin/audit-logs(group='USERS', keyword=${#strings.isEmpty(keyword) ? null : keyword}, fromDate=${fromDate}, toDate=${toDate})}"
+                       class="cb-glider-tab"
+                       th:classappend="${selectedGroup == 'USERS'} ? 'active'">
+                        <span>Tài khoản &amp; Phân quyền</span>
+                        <span th:if="${auditStats.usersCount > 0}"
+                              class="cb-tab-count cb-tab-count-alert"
+                              th:text="${auditStats.usersCount}">0</span>
+                    </a>
+                    <a th:href="@{/admin/audit-logs(group='PRICING', keyword=${#strings.isEmpty(keyword) ? null : keyword}, fromDate=${fromDate}, toDate=${toDate})}"
+                       class="cb-glider-tab"
+                       th:classappend="${selectedGroup == 'PRICING'} ? 'active'">
+                        <span>Cấu hình giá</span>
+                        <span th:if="${auditStats.pricingCount > 0}"
+                              class="cb-tab-count cb-tab-count-alert"
+                              th:text="${auditStats.pricingCount}">0</span>
+                    </a>
+                </nav>
+
+                <!-- Hàng 2: 1 dòng responsive gọn gàng (từ khóa + select optgroup + từ/đến ngày + Lọc/Đặt lại) -->
+                <form th:action="@{/admin/audit-logs}" method="get" class="row g-2 align-items-center" novalidate>
+                    <input type="hidden" name="group" th:if="${!#strings.isEmpty(selectedGroup)}" th:value="${selectedGroup}"/>
+
+                    <div class="col-12 col-xl-4">
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text bg-white"><i class="bi bi-search text-secondary"></i></span>
+                            <input type="text" name="keyword" th:value="${keyword}" class="form-control"
+                                   placeholder="Email, mã đơn, IP, nội dung..." aria-label="Từ khóa tìm kiếm"/>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-sm-6 col-xl-3">
+                        <select name="action" class="form-select form-select-sm" aria-label="Loại hành động">
+                            <option value="">Tất cả hành động</option>
+                            <optgroup label="Bảo mật &amp; Mật khẩu">
+                                <option value="VIEW_COURSE_CREDENTIALS"
+                                        th:selected="${selectedAction != null && selectedAction.name() == 'VIEW_COURSE_CREDENTIALS'}">Xem mật khẩu khóa học</option>
+                                <option value="TOGGLE_USER_STATUS"
+                                        th:selected="${selectedAction != null && selectedAction.name() == 'TOGGLE_USER_STATUS'}">Khóa / Mở khóa tài khoản</option>
+                                <option value="ADJUST_WALLET_BALANCE"
+                                        th:selected="${selectedAction != null && selectedAction.name() == 'ADJUST_WALLET_BALANCE'}">Điều chỉnh số dư ví</option>
+                            </optgroup>
+                            <optgroup label="Đơn hàng &amp; Thanh toán">
+                                <option value="UPDATE_ORDER_STATUS"
+                                        th:selected="${selectedAction != null && selectedAction.name() == 'UPDATE_ORDER_STATUS'}">Cập nhật đơn hàng</option>
+                                <option value="ASSIGN_MANAGER"
+                                        th:selected="${selectedAction != null && selectedAction.name() == 'ASSIGN_MANAGER'}">Phân công người xử lý</option>
+                                <option value="CONFIRM_PAYMENT"
+                                        th:selected="${selectedAction != null && selectedAction.name() == 'CONFIRM_PAYMENT'}">Xác nhận thanh toán</option>
+                            </optgroup>
+                            <optgroup label="Tài khoản &amp; Phân quyền">
+                                <option value="CREATE_USER"
+                                        th:selected="${selectedAction != null && selectedAction.name() == 'CREATE_USER'}">Tạo tài khoản mới</option>
+                                <option value="UPDATE_USER_ROLE"
+                                        th:selected="${selectedAction != null && selectedAction.name() == 'UPDATE_USER_ROLE'}">Thay đổi phân quyền</option>
+                            </optgroup>
+                            <optgroup label="Cấu hình giá">
+                                <option value="UPDATE_COURSE_PRICE"
+                                        th:selected="${selectedAction != null && selectedAction.name() == 'UPDATE_COURSE_PRICE'}">Cập nhật giá khóa học</option>
+                            </optgroup>
+                        </select>
+                    </div>
+
+                    <div class="col-6 col-sm-3 col-xl-1">
+                        <input type="date" name="fromDate" th:value="${fromDate}" class="form-control form-control-sm"
+                               title="Từ ngày" aria-label="Từ ngày"/>
+                    </div>
+                    <div class="col-6 col-sm-3 col-xl-2">
+                        <input type="date" name="toDate" th:value="${toDate}" class="form-control form-control-sm"
+                               title="Đến ngày" aria-label="Đến ngày"/>
+                    </div>
+
+                    <div class="col-12 col-xl-2 d-flex gap-2 justify-content-xl-end">
+                        <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">
+                            <i class="bi bi-funnel me-1"></i>Lọc
+                        </button>
+                        <a th:href="@{/admin/audit-logs}" class="btn btn-outline-secondary btn-sm px-2" title="Đặt lại bộ lọc">
+                            Đặt lại
+                        </a>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Bảng dữ liệu kiểm toán -->
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                    <tr>
+                        <th class="ps-3 text-nowrap">Thời gian</th>
+                        <th class="text-nowrap">Hành động</th>
+                        <th>Người thực hiện</th>
+                        <th class="text-nowrap">Đối tượng</th>
+                        <th>Nội dung thay đổi</th>
+                        <th class="text-nowrap">Địa chỉ IP</th>
+                        <th class="text-end pe-3 text-nowrap">Thao tác</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${logPage.empty}">
+                        <td colspan="7" class="text-center py-5 text-secondary">
+                            <i class="bi bi-shield-check fs-2 d-block mb-2 opacity-50"></i>
+                            <div class="mb-2">Không có sự kiện kiểm toán nào khớp bộ lọc hiện tại.</div>
+                            <a th:if="${!#strings.isEmpty(keyword) || !#strings.isEmpty(selectedGroup) || selectedAction != null || fromDate != null || toDate != null}"
+                               th:href="@{/admin/audit-logs}"
+                               class="btn btn-outline-secondary btn-sm">Xóa bộ lọc</a>
+                        </td>
+                    </tr>
+
+                    <tr th:each="entry : ${logPage.content}">
+                        <td class="ps-3 text-nowrap cb-num">
+                            <div class="small fw-medium" th:text="${#temporals.format(entry.createdAt, 'dd/MM/yyyy')}">19/12/2026</div>
+                            <div class="text-secondary font-monospace" style="font-size: 0.74rem;"
+                                 th:text="${#temporals.format(entry.createdAt, 'HH:mm:ss')}">01:26:38</div>
+                        </td>
+                        <td class="text-nowrap">
+                            <span class="cb-badge"
+                                  th:classappend="${@fmt.actionBadgeClass(entry.action)}"
+                                  th:text="${entry.action.label}">Hành động</span>
+                        </td>
+                        <td>
+                            <div class="d-flex align-items-center gap-1 flex-wrap">
+                                <span class="small fw-semibold" th:text="${entry.actor.fullName}">Actor</span>
+                                <span class="cb-badge py-0 px-2"
+                                      style="font-size: 0.65rem;"
+                                      th:classappend="${entry.actor.role.badgeClass}"
+                                      th:text="${@fmt.shortRoleLabel(entry.actor.role)}">Quản trị viên</span>
+                            </div>
+                            <small class="text-secondary d-block" th:text="${entry.actor.email}"></small>
+                        </td>
+                        <td class="small text-nowrap">
+                            <a th:if="${entry.order != null}"
+                               th:href="@{/orders/{id}(id=${entry.order.id})}"
+                               class="fw-semibold text-primary cb-num"
+                               th:text="${entry.order.orderCode}">CB-...</a>
+                            <span th:if="${entry.order == null}"
+                                  class="text-secondary fw-medium"
+                                  th:text="${@fmt.extractAuditTarget(entry)}">Cấu hình giá môn</span>
+                        </td>
+                        <td class="small" style="max-width: 300px;">
+                            <div class="text-truncate"
+                                 th:title="${@fmt.formatAuditDetail(entry.detail)}"
+                                 th:text="${@fmt.formatAuditDetail(entry.detail)}">Nội dung</div>
+                        </td>
+                        <td class="text-nowrap">
+                            <button type="button"
+                                    class="cb-ip-copy"
+                                    th:attr="data-copy-ip=${entry.ipAddress != null ? entry.ipAddress : ''}"
+                                    title="Bấm để sao chép địa chỉ IP"
+                                    th:text="${entry.ipAddress != null && !#strings.isEmpty(entry.ipAddress) ? entry.ipAddress : 'Không rõ'}">127.0.0.1</button>
+                        </td>
+                        <td class="text-end pe-3 text-nowrap">
+                            <button type="button"
+                                    class="btn btn-sm btn-outline-primary cb-open-audit-drawer"
+                                    data-bs-toggle="offcanvas"
+                                    data-bs-target="#auditDetailDrawer"
+                                    th:attr="data-log-id=${entry.id},
+                                             data-log-time=${#temporals.format(entry.createdAt, 'dd/MM/yyyy HH:mm:ss')},
+                                             data-log-action=${entry.action.label},
+                                             data-log-badge-class=${@fmt.actionBadgeClass(entry.action)},
+                                             data-log-risk=${@fmt.riskLevelLabel(entry.action)},
+                                             data-log-actor-name=${entry.actor.fullName},
+                                             data-log-actor-email=${entry.actor.email},
+                                             data-log-actor-role=${@fmt.shortRoleLabel(entry.actor.role)},
+                                             data-log-target=${@fmt.extractAuditTarget(entry)},
+                                             data-log-order-url=${entry.order != null ? '/orders/' + entry.order.id : ''},
+                                             data-log-detail=${@fmt.formatAuditDetail(entry.detail)},
+                                             data-log-raw=${entry.detail != null ? entry.detail : ''},
+                                             data-log-ip=${entry.ipAddress != null ? entry.ipAddress : 'Không rõ'},
+                                             data-log-ua=${entry.userAgent != null ? entry.userAgent : 'Không có thông tin'}">
+                                Chi tiết
+                            </button>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Phân trang: Hiển thị X–Y trên tổng Z bản ghi -->
+            <div th:if="${logPage.totalElements > 0}"
+                 class="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 px-3 py-3 border-top bg-light bg-opacity-50"
+                 th:with="startIdx=${logPage.number * logPage.size + 1},
+                          endIdx=${logPage.number * logPage.size + logPage.numberOfElements}">
+                <small class="text-secondary cb-num">
+                    Hiển thị <strong th:text="${startIdx}">1</strong>–<strong th:text="${endIdx}">10</strong>
+                    trên tổng <strong th:text="${logPage.totalElements}">10</strong> bản ghi
+                </small>
+                <nav th:if="${logPage.totalPages > 1}" aria-label="Phân trang nhật ký kiểm toán">
+                    <ul class="pagination pagination-sm mb-0">
+                        <li class="page-item" th:classappend="${logPage.first} ? 'disabled'">
+                            <a class="page-link"
+                               th:href="@{/admin/audit-logs(page=${logPage.number - 1}, group=${#strings.isEmpty(selectedGroup) ? null : selectedGroup}, keyword=${#strings.isEmpty(keyword) ? null : keyword}, action=${selectedAction != null ? selectedAction.name() : null}, fromDate=${fromDate}, toDate=${toDate})}">Trước</a>
+                        </li>
+                        <li class="page-item"
+                            th:each="i : ${#numbers.sequence(0, logPage.totalPages - 1)}"
+                            th:classappend="${i == logPage.number} ? 'active'">
+                            <a class="page-link"
+                               th:text="${i + 1}"
+                               th:href="@{/admin/audit-logs(page=${i}, group=${#strings.isEmpty(selectedGroup) ? null : selectedGroup}, keyword=${#strings.isEmpty(keyword) ? null : keyword}, action=${selectedAction != null ? selectedAction.name() : null}, fromDate=${fromDate}, toDate=${toDate})}">1</a>
+                        </li>
+                        <li class="page-item" th:classappend="${logPage.last} ? 'disabled'">
+                            <a class="page-link"
+                               th:href="@{/admin/audit-logs(page=${logPage.number + 1}, group=${#strings.isEmpty(selectedGroup) ? null : selectedGroup}, keyword=${#strings.isEmpty(keyword) ? null : keyword}, action=${selectedAction != null ? selectedAction.name() : null}, fromDate=${fromDate}, toDate=${toDate})}">Sau</a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- Offcanvas Slide-over Drawer Chi tiết sự kiện kiểm toán -->
+<div class="offcanvas offcanvas-end cb-drawer-detail" tabindex="-1" id="auditDetailDrawer" aria-labelledby="auditDetailDrawerLabel">
+    <div class="offcanvas-header border-bottom">
+        <div>
+            <h5 class="offcanvas-title fw-bold mb-0" id="auditDetailDrawerLabel">Chi tiết sự kiện kiểm toán</h5>
+            <small class="text-secondary cb-num" id="drawerLogId">#0</small>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Đóng"></button>
+    </div>
+    <div class="offcanvas-body d-flex flex-column gap-3">
+        <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+            <span id="drawerActionBadge" class="cb-badge cb-audit-blue">Hành động</span>
+            <span class="cb-readonly-badge">
+                <i class="bi bi-lock-fill"></i>Chỉ đọc
+            </span>
+        </div>
+
+        <dl class="row small g-2 mb-0 cb-sub-panel p-3 mx-0">
+            <dt class="col-4 text-secondary">Thời gian</dt>
+            <dd class="col-8 fw-medium cb-num" id="drawerTime">-</dd>
+
+            <dt class="col-4 text-secondary">Mức rủi ro</dt>
+            <dd class="col-8 fw-semibold" id="drawerRisk">-</dd>
+
+            <dt class="col-4 text-secondary">Người thực hiện</dt>
+            <dd class="col-8">
+                <div class="fw-semibold" id="drawerActorName">-</div>
+                <div class="text-secondary" id="drawerActorEmail">-</div>
+                <span class="text-secondary" style="font-size: 0.72rem;" id="drawerActorRole">-</span>
+            </dd>
+
+            <dt class="col-4 text-secondary">Đối tượng</dt>
+            <dd class="col-8">
+                <a id="drawerTargetLink" href="#" class="fw-semibold text-primary d-none"></a>
+                <span id="drawerTargetText" class="fw-medium">-</span>
+            </dd>
+
+            <dt class="col-4 text-secondary">Địa chỉ IP</dt>
+            <dd class="col-8 font-monospace" id="drawerIp">-</dd>
+
+            <dt class="col-4 text-secondary mb-0">Trình duyệt</dt>
+            <dd class="col-8 text-secondary mb-0 text-break" style="font-size: 0.74rem;" id="drawerUa">-</dd>
+        </dl>
+
+        <div>
+            <div class="small fw-semibold mb-1">Nội dung thay đổi (Diễn giải)</div>
+            <div class="p-3 rounded-3 border small" id="drawerDetail">-</div>
+        </div>
+
+        <details class="small">
+            <summary class="text-secondary fw-medium cursor-pointer mb-2">Dữ liệu gốc (Raw)</summary>
+            <pre class="cb-raw-pre" id="drawerRaw">-</pre>
+        </details>
+
+        <div class="mt-auto p-3 rounded-3 cb-sub-panel small text-secondary d-flex gap-2 align-items-start">
+            <i class="bi bi-shield-lock text-primary flex-shrink-0 mt-1"></i>
+            <span>Bản ghi kiểm toán là bất biến (chỉ đọc), phục vụ đối soát bảo mật và không thể bị chỉnh sửa hoặc xóa.</span>
+        </div>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<script th:src="@{/js/audit-logs.js}"></script>
+</body>
+</html>

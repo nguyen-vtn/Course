@@ -1,0 +1,22 @@
+# Local setup notes & environment
+LOCAL_SETUP.md
+.env
+.env.*
+application-local.properties
+application-dev.properties
+
+# Backup & certificates/keys
+*.bak
+*.key
+*.pem
+*.p12
+*.jks
+
+# Build & IDE
+target/
+.idea/
+*.iml
+
+# Runtime uploads & logs
+uploads/
+*.log

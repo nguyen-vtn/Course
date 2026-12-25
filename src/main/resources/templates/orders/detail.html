@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="vi">
+<head th:replace="~{fragments/head :: head('Chi tiết đơn ' + ${order.orderCode})}"></head>
+<body>
+<header th:replace="~{fragments/header :: header}"></header>
+
+<div class="cb-app-shell">
+    <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
+
+    <main class="cb-main-content">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+            <div>
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                    <h1 class="h3 fw-bold mb-0 cb-num" th:text="${order.orderCode}">CB-20261217-ABCD</h1>
+                    <button type="button"
+                            class="btn btn-light btn-sm border cb-copy-btn d-inline-flex align-items-center gap-1"
+                            th:attr="data-copy-text=${order.orderCode},data-copy-label='mã đơn'"
+                            title="Sao chép mã đơn">
+                        <i class="bi bi-clipboard"></i>
+                        <span>Copy mã</span>
+                    </button>
+                    <span class="cb-badge" th:classappend="${order.status.badgeClass}" th:text="${order.status.label}">Chờ xử lý</span>
+                    <span class="cb-badge" th:classappend="${order.paymentStatus.badgeClass}" th:text="${order.paymentStatus.label}">Chưa thanh toán</span>
+                </div>
+                <p class="text-secondary small mb-0" th:text="${order.courseName}">Tên khóa học</p>
+            </div>
+            <div class="d-flex gap-2">
+                <!-- Khách hàng chỉ được hủy đơn khi trạng thái còn PENDING -->
+                <form th:if="${order.status.name() == 'PENDING' && currentUser != null && order.user.id == currentUser.id}"
+                      th:action="@{/orders/{id}/cancel(id=${order.id})}"
+                      method="post"
+                      novalidate
+                      data-skip-validation="true"
+                      class="m-0"
+                      th:attr="data-confirm=${order.paymentStatus.name() == 'PAID'} ? 'Đơn đã thanh toán sẽ chuyển sang Đã hủy và hoàn 100% tiền vào ví của bạn. Bạn chắc chắn muốn hủy?' : 'Đơn chưa xử lý sẽ bị xóa vĩnh viễn. Bạn chắc chắn muốn hủy?'">
+                    <button type="submit" class="btn btn-outline-danger btn-sm" data-loading-text="Đang hủy...">
+                        <i class="bi bi-trash3 me-1"></i>Hủy đơn
+                    </button>
+                </form>
+                <a th:href="@{/dashboard}"
+                   class="cb-back-circle"
+                   aria-label="Quay lại danh sách đơn"
+                   title="Quay lại danh sách đơn">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"></path>
+                    </svg>
+                </a>
+            </div>
+        </div>
+
+        <div th:replace="~{fragments/alerts :: alerts}"></div>
+
+        <div class="row g-4 align-items-start">
+            <!-- CỘT TRÁI: Tiến trình trực quan + Thông tin khóa học + Timeline -->
+            <div class="col-lg-7">
+                <!-- Thanh tiến trình 4 chặng: Chờ xử lý → Xác nhận OTP → Đang làm → Hoàn thành -->
+                <div class="cb-card p-4 mb-4"
+                     th:with="st=${order.status.name()}">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h2 class="h6 fw-bold mb-0">Tiến trình thực hiện</h2>
+                        <span th:if="${st == 'NEED_OTP'}" class="small fw-semibold text-warning-emphasis">
+                            <i class="bi bi-exclamation-circle me-1"></i>Cần cung cấp mã xác nhận OTP
+                        </span>
+                        <span th:if="${st == 'CANCELLED'}" class="small fw-semibold text-danger">
+                            <i class="bi bi-x-octagon me-1"></i>Đơn đã hủy
+                        </span>
+                    </div>
+
+                    <div class="cb-stepper cb-stepper-4">
+                        <div class="cb-step-box"
+                             th:classappend="${st == 'CANCELLED'} ? '' : 'done'">
+                            <span class="cb-step-dot">
+                                <i class="bi" th:classappend="${st == 'CANCELLED'} ? 'bi-x' : 'bi-check2'"></i>
+                            </span>
+                            <div class="small lh-sm">
+                                <div class="fw-bold">1. Chờ xử lý</div>
+                                <span class="text-secondary">Đã tiếp nhận</span>
+                            </div>
+                        </div>
+
+                        <div class="cb-step-box"
+                             th:classappend="${st == 'NEED_OTP'} ? 'warn' : (${st == 'IN_PROGRESS' || st == 'COMPLETED'} ? 'done' : '')">
+                            <span class="cb-step-dot">
+                                <i class="bi" th:classappend="${st == 'NEED_OTP'} ? 'bi-key-fill' : (${st == 'IN_PROGRESS' || st == 'COMPLETED'} ? 'bi-check2' : 'bi-shield-check')"></i>
+                            </span>
+                            <div class="small lh-sm">
+                                <div class="fw-bold">2. Xác nhận OTP</div>
+                                <span class="text-secondary"
+                                      th:text="${st == 'NEED_OTP'} ? 'Đang chờ bạn gửi' : (${st == 'IN_PROGRESS' || st == 'COMPLETED'} ? 'Đã xác nhận' : 'Nếu cần 2FA')">Nếu cần 2FA</span>
+                            </div>
+                        </div>
+
+                        <div class="cb-step-box"
+                             th:classappend="${st == 'COMPLETED'} ? 'done' : (${st == 'IN_PROGRESS'} ? 'active' : '')">
+                            <span class="cb-step-dot">
+                                <i class="bi" th:classappend="${st == 'COMPLETED'} ? 'bi-check2' : 'bi-lightning-charge'"></i>
+                            </span>
+                            <div class="small lh-sm">
+                                <div class="fw-bold">3. Đang làm</div>
+                                <span class="text-secondary"
+                                      th:text="${st == 'COMPLETED'} ? 'Đã hoàn tất' : (${st == 'IN_PROGRESS'} ? 'Đang xử lý' : 'Chờ tới lượt')">Chờ tới lượt</span>
+                            </div>
+                        </div>
+
+                        <div class="cb-step-box"
+                             th:classappend="${st == 'COMPLETED'} ? 'done' : ''">
+                            <span class="cb-step-dot">
+                                <i class="bi bi-trophy"></i>
+                            </span>
+                            <div class="small lh-sm">
+                                <div class="fw-bold">4. Hoàn thành</div>
+                                <span class="text-secondary"
+                                      th:text="${st == 'COMPLETED'} ? (${order.paymentStatus.name() == 'PAID'} ? 'Đã thanh toán' : 'Chờ thanh toán QR') : 'Bàn giao'">Bàn giao</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Hộp hướng dẫn OTP nổi bật cho Khách hàng khi đơn ở trạng thái NEED_OTP -->
+                    <div th:if="${st == 'NEED_OTP' && (currentUser == null || !currentUser.staff)}"
+                         class="alert alert-warning d-flex align-items-start gap-2 small mt-3 mb-0">
+                        <i class="bi bi-key-fill fs-5 flex-shrink-0"></i>
+                        <div>
+                            <div class="fw-bold mb-1">Đơn hàng đang cần mã xác nhận (OTP / 2FA)</div>
+                            <p class="mb-0">
+                                Vui lòng kiểm tra tin nhắn Zalo
+                                <strong th:if="${order.contactZalo != null}" th:text="'(' + ${order.contactZalo} + ')'"></strong>
+                                hoặc Facebook để gửi mã xác nhận cho người xử lý tiếp tục làm bài.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Thông tin chi tiết khóa học -->
+                <div class="cb-card p-4 mb-4">
+                    <h2 class="h5 fw-bold mb-3">Thông tin đơn đặt lịch</h2>
+                    <dl class="row mb-0 g-2 small">
+                        <dt class="col-sm-4 text-secondary">Khách hàng</dt>
+                        <dd class="col-sm-8 fw-medium">
+                            <span th:text="${order.user.fullName}">Tên</span>
+                            (<span th:text="${order.user.email}">email</span>)
+                        </dd>
+
+                        <dt class="col-sm-4 text-secondary">Phương thức</dt>
+                        <dd class="col-sm-8 fw-medium" th:text="${order.loginMethod.label}">Tài khoản Course</dd>
+
+                        <th:block th:if="${order.courseEmail != null}">
+                            <dt class="col-sm-4 text-secondary">Email đăng nhập</dt>
+                            <dd class="col-sm-8 fw-semibold" th:text="${order.courseEmail}">course@gmail.com</dd>
+                        </th:block>
+
+                        <th:block th:if="${order.coursePasswordEncrypted != null}">
+                            <dt class="col-sm-4 text-secondary">Mật khẩu tài khoản</dt>
+                            <dd class="col-sm-8">
+                                <span class="text-secondary"><i class="bi bi-lock-fill me-1 text-success"></i>Đã được mã hóa bảo mật an toàn</span>
+                            </dd>
+                        </th:block>
+
+                        <th:block th:if="${order.loginMethod.name() == 'GOOGLE_ACCOUNT'}">
+                            <dt class="col-sm-4 text-secondary">Zalo lấy mã 2FA</dt>
+                            <dd class="col-sm-8 cb-num" th:text="${order.contactZalo != null ? order.contactZalo : 'Không cung cấp'}">0912345678</dd>
+
+                            <dt class="col-sm-4 text-secondary">Facebook lấy mã 2FA</dt>
+                            <dd class="col-sm-8">
+                                <a th:if="${order.contactFbLink != null}"
+                                   th:href="${order.contactFbLink}"
+                                   target="_blank" rel="noopener noreferrer"
+                                   th:text="${order.contactFbLink}">Link FB</a>
+                                <span th:if="${order.contactFbLink == null}" class="text-secondary">Không cung cấp</span>
+                            </dd>
+                        </th:block>
+
+                        <dt class="col-sm-4 text-secondary">Số tiền dịch vụ</dt>
+                        <dd class="col-sm-8 fw-bold cb-num">
+                            <span th:if="${order.priceAmount != null}"
+                                  class="cb-price-amount"
+                                  th:text="${@fmt.formatVnd(order.priceAmount)}">40,000 VNĐ</span>
+                            <span th:if="${order.priceAmount == null}" class="text-secondary">Chưa chốt giá</span>
+                        </dd>
+
+                        <dt class="col-sm-4 text-secondary" th:if="${order.paidAt != null}">Thời điểm thanh toán</dt>
+                        <dd class="col-sm-8 text-success fw-medium cb-num" th:if="${order.paidAt != null}"
+                            th:text="${#temporals.format(order.paidAt, 'dd/MM/yyyy HH:mm')}"></dd>
+
+                        <dt class="col-sm-4 text-secondary">Người phụ trách</dt>
+                        <dd class="col-sm-8" th:text="${order.assignedManager != null ? order.assignedManager.fullName : 'Chưa phân công'}"></dd>
+
+                        <dt class="col-sm-4 text-secondary">Deadline dự kiến</dt>
+                        <dd class="col-sm-8 cb-num">
+                            <span th:if="${order.expectedDeadline != null}"
+                                  class="fw-semibold text-primary"
+                                  th:text="${#temporals.format(order.expectedDeadline, 'dd/MM/yyyy')}"></span>
+                            <span th:if="${order.expectedDeadline == null}" class="text-secondary">Chưa cập nhật</span>
+                        </dd>
+
+                        <dt class="col-sm-4 text-secondary">Ghi chú của khách</dt>
+                        <dd class="col-sm-8" th:text="${order.customerNote != null ? order.customerNote : 'Không có'}"></dd>
+
+                        <dt class="col-sm-4 text-secondary">Ghi chú tiến độ</dt>
+                        <dd class="col-sm-8 fw-medium" th:text="${order.managerNote != null ? order.managerNote : 'Chưa có cập nhật mới'}"></dd>
+                    </dl>
+                </div>
+
+                <!-- Timeline lịch sử thay đổi trạng thái -->
+                <div class="cb-card p-4">
+                    <h2 class="h5 fw-bold mb-3">Lịch sử trạng thái đơn</h2>
+                    <div th:if="${#lists.isEmpty(historyList)}" class="text-secondary small">
+                        Chưa có lịch sử cập nhật.
+                    </div>
+                    <div class="cb-vtl mt-2" role="list" th:if="${!#lists.isEmpty(historyList)}">
+                        <div class="cb-vtl-item cb-timeline-item" role="listitem" th:each="item : ${historyList}">
+                            <span class="cb-vtl-bullet"
+                                  th:classappend="'cb-vtl-' + ${item.newStatus.name()}"
+                                  aria-hidden="true">
+                                <i class="bi"
+                                   th:classappend="${item.newStatus.name() == 'COMPLETED'} ? 'bi-check2' : (${item.newStatus.name() == 'NEED_OTP'} ? 'bi-key-fill' : (${item.newStatus.name() == 'IN_PROGRESS'} ? 'bi-lightning-charge-fill' : (${item.newStatus.name() == 'CANCELLED'} ? 'bi-x' : 'bi-hourglass-split')))"></i>
+                            </span>
+                            <div class="cb-vtl-content">
+                                <div class="d-flex justify-content-between align-items-center mb-1 gap-2">
+                                    <span class="cb-badge py-0 px-2"
+                                          th:classappend="${item.newStatus.badgeClass}"
+                                          th:text="${item.newStatus.label}">Chờ xử lý</span>
+                                    <small class="text-secondary cb-num" th:text="${#temporals.format(item.changedAt, 'dd/MM/yyyy HH:mm')}"></small>
+                                </div>
+                                <div class="small fw-medium" th:if="${item.oldStatus != null && item.oldStatus != item.newStatus}">
+                                    Từ <span th:text="${item.oldStatus.label}"></span> &rarr; <span th:text="${item.newStatus.label}"></span>
+                                </div>
+                                <div class="small text-secondary" th:if="${item.note != null}" th:text="${item.note}"></div>
+                                <div class="text-secondary mt-1" style="font-size: 0.75rem;">
+                                    Bởi: <span th:text="${item.changedBy.fullName}"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CỘT PHẢI: Thanh toán VietQR + Giải mã & Cập nhật của Manager -->
+            <div class="col-lg-5">
+                <!-- Khối Thanh toán QR chuyển khoản (VietQR) cho đơn trả trước chờ thanh toán HOẶC đơn cũ COMPLETED & UNPAID HOẶC đơn sai số tiền -->
+                <div id="vietqrSection"
+                     th:if="${vietQrUrl != null || isAmountMismatch}"
+                     class="cb-card p-4 mb-4"
+                     th:classappend="${isAmountMismatch} ? 'border-danger border-opacity-50' : 'border-success border-opacity-50'"
+                     th:attr="data-poll-code=${isAwaitingPrepaidQr ? order.orderCode : ''},data-qr-expires-at=${qrExpiresAtEpochMs != null ? qrExpiresAtEpochMs : 0}">
+                    <div id="vietqrPaidBanner" class="d-none text-center py-3">
+                        <div class="mb-2">
+                            <span class="cb-overview-circle cb-circle-emerald mx-auto" style="width: 56px; height: 56px; font-size: 1.6rem;">
+                                <i class="bi bi-check-lg"></i>
+                            </span>
+                        </div>
+                        <h2 class="h5 fw-bold text-success mb-1">Đã nhận thanh toán!</h2>
+                        <p class="small text-secondary mb-3">
+                            Đơn <strong th:text="${order.orderCode}">CB-...</strong> đã được xác nhận và chuyển vào hàng đợi xử lý của Quản lý.
+                        </p>
+                        <button type="button" id="btnReloadAfterPaid" class="btn btn-success btn-sm px-4 fw-semibold">
+                            Xem trạng thái mới nhất
+                        </button>
+                    </div>
+
+                    <!-- Banner cảnh báo khi chuyển sai số tiền (AMOUNT_MISMATCH) -->
+                    <div id="vietqrMismatchBanner"
+                         th:classappend="${isAmountMismatch} ? '' : 'd-none'"
+                         class="py-2">
+                        <div class="alert alert-danger d-flex align-items-start gap-2 small mb-3">
+                            <i class="bi bi-exclamation-octagon-fill fs-5 flex-shrink-0"></i>
+                            <div>
+                                <div class="fw-bold mb-1">Sai số tiền — đơn chưa được xác nhận</div>
+                                <div>Sai số tiền — đơn chưa được xác nhận, vui lòng chờ admin hoàn tiền kèm mã giao dịch này.</div>
+                            </div>
+                        </div>
+                        <dl class="row small mb-0 g-2 cb-sub-panel p-3 mx-0">
+                            <dt class="col-5 text-secondary">Mã giao dịch</dt>
+                            <dd class="col-7 d-flex align-items-center justify-content-between gap-2">
+                                <strong id="mismatchTxCode" class="font-monospace text-danger cb-num"
+                                        th:text="${latestPaymentTx != null ? latestPaymentTx.txCode : '-'}">TXN-...</strong>
+                                <button type="button"
+                                        id="btnCopyMismatchTxCode"
+                                        class="btn btn-light btn-sm py-0 px-2 border cb-copy-btn"
+                                        th:attr="data-copy-text=${latestPaymentTx != null ? latestPaymentTx.txCode : ''},data-copy-label='mã giao dịch'"
+                                        title="Sao chép mã giao dịch">
+                                    <i class="bi bi-clipboard"></i>
+                                </button>
+                            </dd>
+                            <dt class="col-5 text-secondary">Số tiền đã nhận</dt>
+                            <dd class="col-7 fw-bold text-danger cb-num" id="mismatchReceivedAmount"
+                                th:text="${latestPaymentTx != null ? @fmt.formatVnd(T(java.math.BigDecimal).valueOf(latestPaymentTx.receivedAmount)) : '-'}">0 VNĐ</dd>
+                            <dt class="col-5 text-secondary mb-0">Số tiền cần trả</dt>
+                            <dd class="col-7 fw-bold cb-price-amount cb-num mb-0" id="mismatchExpectedAmount"
+                                th:text="${order.priceAmount != null ? @fmt.formatVnd(order.priceAmount) : '-'}">40,000 VNĐ</dd>
+                        </dl>
+                        <div class="small text-secondary mt-2" th:if="${latestPaymentTx != null && latestPaymentTx.refundStatus.name() != 'NONE'}">
+                            Trạng thái hoàn tiền:
+                            <span class="cb-badge py-0 px-2 ms-1"
+                                  th:classappend="${latestPaymentTx.refundStatus.badgeClass}"
+                                  th:text="${latestPaymentTx.refundStatus.label}">Chờ hoàn tiền</span>
+                        </div>
+                    </div>
+
+                    <div id="vietqrPendingContent" th:if="${vietQrUrl != null && !isAmountMismatch}">
+                        <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                            <div>
+                                <h2 class="h5 fw-bold mb-1 text-success">
+                                    <i class="bi bi-qr-code me-1"></i>Thanh toán chuyển khoản VietQR
+                                </h2>
+                                <small class="text-secondary">
+                                    Quét mã QR bằng app ngân hàng để điền sẵn số tiền &amp; nội dung chuyển khoản.
+                                </small>
+                            </div>
+                            <span class="cb-badge badge-unpaid text-nowrap">Chờ thanh toán</span>
+                        </div>
+
+                        <div th:if="${isAwaitingPrepaidQr}"
+                             class="d-flex align-items-center justify-content-between gap-2 small px-3 py-2 mb-3 rounded-3 cb-sub-panel">
+                            <span class="d-inline-flex align-items-center gap-2 text-primary fw-medium">
+                                <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                                <span id="qrPollStatusText">Đang chờ xác nhận tự động...</span>
+                            </span>
+                            <span id="qrCountdownWrapper" class="text-secondary cb-num text-nowrap">
+                                <i class="bi bi-clock me-1"></i><strong id="qrCountdownTimer">--:--</strong>
+                            </span>
+                        </div>
+
+                        <div class="text-center mb-3">
+                            <div class="cb-vietqr-frame">
+                                <img th:src="${vietQrUrl}" alt="Mã thanh toán VietQR" class="cb-vietqr-img"/>
+                            </div>
+                        </div>
+
+                        <dl class="row small mb-3 g-2 cb-sub-panel p-3 mx-0">
+                            <dt class="col-5 text-secondary">Ngân hàng</dt>
+                            <dd class="col-7 fw-semibold" th:text="${vietQrConfig.bankDisplayLabel}">VietinBank (ICB)</dd>
+
+                            <dt class="col-5 text-secondary">Số tài khoản</dt>
+                            <dd class="col-7 d-flex align-items-center justify-content-between gap-2">
+                                <strong class="font-monospace cb-num" th:text="${vietQrConfig.accountNo}">0123456789</strong>
+                                <button type="button"
+                                        class="btn btn-light btn-sm py-0 px-2 border cb-copy-btn"
+                                        th:attr="data-copy-text=${vietQrConfig.accountNo},data-copy-label='số tài khoản'"
+                                        title="Sao chép STK">
+                                    <i class="bi bi-clipboard"></i>
+                                </button>
+                            </dd>
+
+                            <dt class="col-5 text-secondary">Chủ tài khoản</dt>
+                            <dd class="col-7 fw-medium" th:text="${vietQrConfig.accountName}">COURSEBOOK</dd>
+
+                            <dt class="col-5 text-secondary">Số tiền</dt>
+                            <dd class="col-7 d-flex align-items-center justify-content-between gap-2">
+                                <strong class="cb-price-amount cb-num"
+                                        th:text="${@fmt.formatVnd(order.priceAmount)}">40,000 VNĐ</strong>
+                                <button type="button"
+                                        class="btn btn-light btn-sm py-0 px-2 border cb-copy-btn"
+                                        th:attr="data-copy-text=${#numbers.formatDecimal(order.priceAmount, 0, 'NONE', 0, 'POINT')},data-copy-label='số tiền'"
+                                        title="Sao chép số tiền">
+                                    <i class="bi bi-clipboard"></i>
+                                </button>
+                            </dd>
+
+                            <dt class="col-5 text-secondary mb-0">Nội dung CK</dt>
+                            <dd class="col-7 d-flex align-items-center justify-content-between gap-2 mb-0">
+                                <strong class="font-monospace text-primary cb-num" th:text="${transferCode}">CB20261224ABCD</strong>
+                                <button type="button"
+                                        class="btn btn-light btn-sm py-0 px-2 border cb-copy-btn"
+                                        th:attr="data-copy-text=${transferCode},data-copy-label='nội dung CK'"
+                                        title="Sao chép nội dung CK">
+                                    <i class="bi bi-clipboard"></i>
+                                </button>
+                            </dd>
+                        </dl>
+
+                        <!-- Nút giả lập nhận tiền (CHỈ hiển thị ở profile dev hoặc với ADMIN) -->
+                        <button th:if="${canSimulateVietQr}"
+                                type="button"
+                                id="btnSimulateVietQr"
+                                th:attr="data-order-id=${order.id}"
+                                class="btn btn-outline-primary btn-sm w-100 mb-3 fw-semibold">
+                            <i class="bi bi-lightning-charge me-1"></i>Giả lập nhận tiền (Dev/Admin)
+                        </button>
+
+                        <!-- Tùy chọn Thanh toán bằng số dư ví (chỉ hiện cho chủ đơn khi đơn cũ COMPLETED) -->
+                        <th:block th:if="${!isAwaitingPrepaidQr && isOrderOwner && currentUserBalance != null && order.priceAmount != null}">
+                            <form th:if="${currentUserBalance.compareTo(order.priceAmount) >= 0}"
+                                  th:action="@{/orders/{id}/pay-with-wallet(id=${order.id})}"
+                                  method="post"
+                                  novalidate
+                                  data-skip-validation="true"
+                                  class="mb-3"
+                                  data-confirm="Số tiền sẽ được trừ trực tiếp từ ví tài khoản của bạn. Xác nhận thanh toán?">
+                                <button type="submit" class="cb-cta-sweep cb-cta-sweep-emerald w-100" data-loading-text="Đang thanh toán...">
+                                    <i class="bi bi-wallet2"></i>
+                                    <span>Thanh toán bằng ví (<strong class="cb-num" th:text="${@fmt.formatVnd(order.priceAmount)}">40,000 VNĐ</strong>)</span>
+                                </button>
+                                <div class="text-center small text-secondary mt-1 cb-num">
+                                    Số dư ví hiện tại: <strong class="cb-price-amount" th:text="${@fmt.formatVnd(currentUserBalance)}">0 VNĐ</strong>
+                                </div>
+                            </form>
+                            <div th:if="${currentUserBalance.compareTo(order.priceAmount) < 0}"
+                                 class="small text-secondary text-center mb-3 cb-num">
+                                Số dư ví hiện tại: <strong th:text="${@fmt.formatVnd(currentUserBalance)}">0 VNĐ</strong> (chưa đủ thanh toán, vui lòng quét VietQR bên trên).
+                            </div>
+                        </th:block>
+
+                        <form sec:authorize="hasAnyRole('MANAGER','ADMIN')"
+                              th:action="@{/orders/{id}/confirm-payment(id=${order.id})}"
+                              method="post" class="m-0" novalidate data-skip-validation="true">
+                            <button type="submit" class="cb-cta-sweep cb-cta-sweep-emerald w-100" data-loading-text="Đang xác nhận...">
+                                <i class="bi bi-check2-circle"></i>
+                                <span>Xác nhận đã nhận tiền</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Khu vực thông tin nhạy cảm (Mật khẩu khóa học) tách khung viền đỏ nhẹ cho MANAGER / ADMIN -->
+                <div sec:authorize="hasAnyRole('MANAGER','ADMIN')"
+                     th:if="${order.coursePasswordEncrypted != null}"
+                     class="cb-card cb-sensitive-card p-4 mb-4">
+                    <div class="d-flex flex-column gap-2 mb-3">
+                        <div>
+                            <h2 class="h6 fw-bold mb-1 text-danger">
+                                <i class="bi bi-shield-exclamation me-1"></i>Thông tin nhạy cảm (Mật khẩu khóa học)
+                            </h2>
+                            <small class="text-secondary d-block">
+                                Mỗi lần xem/giải mã mật khẩu sẽ được ghi vết kèm địa chỉ IP vào Nhật ký kiểm toán.
+                            </small>
+                        </div>
+                        <button type="button" id="btnRevealCredential"
+                                class="btn btn-outline-danger btn-sm align-self-start fw-semibold"
+                                th:attr="data-order-id=${order.id}">
+                            <i class="bi bi-key me-1"></i>Xem mật khẩu
+                        </button>
+                    </div>
+
+                    <div id="credentialErrorBox" class="alert alert-danger small d-none mb-2"></div>
+
+                    <div id="credentialResultBox" class="p-3 cb-sub-panel d-none">
+                        <div class="d-flex justify-content-between align-items-center gap-2 small mb-2">
+                            <div class="text-truncate">
+                                <span class="text-secondary">Email:</span>
+                                <strong id="revealedEmail" class="ms-1"></strong>
+                            </div>
+                            <button type="button" id="btnCopyEmail"
+                                    class="btn btn-light btn-sm py-0 px-2 border cb-copy-btn flex-shrink-0"
+                                    title="Sao chép email">
+                                <i class="bi bi-clipboard"></i>
+                            </button>
+                        </div>
+                        <div class="input-group input-group-sm mb-2">
+                            <span class="input-group-text">Mật khẩu</span>
+                            <input type="password" id="revealedPassword" class="form-control font-monospace" readonly/>
+                            <button type="button" id="btnTogglePassword" class="btn btn-outline-secondary" aria-label="Hiện/ẩn mật khẩu">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                            <button type="button" id="btnCopyPassword" class="btn btn-outline-secondary cb-copy-btn" aria-label="Sao chép mật khẩu">
+                                <i class="bi bi-clipboard"></i>
+                            </button>
+                        </div>
+                        <small class="text-success d-block">
+                            <i class="bi bi-check2-circle me-1"></i>Đã ghi Nhật ký kiểm toán lúc <span id="revealedAuditTime" class="cb-num"></span>
+                        </small>
+                    </div>
+                </div>
+
+                <!-- Form cập nhật tiến độ cho MANAGER / ADMIN -->
+                <div sec:authorize="hasAnyRole('MANAGER','ADMIN')" class="cb-card p-4">
+                    <h2 class="h5 fw-bold mb-3">Cập nhật tiến độ &amp; trạng thái đơn</h2>
+                    <form th:action="@{/orders/{id}/update(id=${order.id})}" th:object="${updateRequest}" method="post" novalidate>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="status" class="form-label fw-semibold small">Trạng thái mới</label>
+                                <select id="status" th:field="*{status}" class="form-select">
+                                    <option th:each="st : ${statuses}" th:value="${st.name()}" th:text="${st.label}"></option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="assignedManagerId" class="form-label fw-semibold small">Người phụ trách</label>
+                                <select id="assignedManagerId" th:field="*{assignedManagerId}" class="form-select">
+                                    <option value="">-- Chưa phân công --</option>
+                                    <option th:each="staff : ${staffMembers}"
+                                            th:value="${staff.id}"
+                                            th:text="${staff.fullName + ' (' + @fmt.shortRoleLabel(staff.role) + ')'}"></option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="expectedDeadline" class="form-label fw-semibold small">Deadline dự kiến</label>
+                                <input type="date" id="expectedDeadline" th:field="*{expectedDeadline}" class="form-control"/>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="priceAmount" class="form-label fw-semibold small">
+                                    Số tiền thanh toán (VNĐ)
+                                </label>
+                                <input type="text" inputmode="numeric" id="priceAmount" th:field="*{priceAmount}"
+                                       data-money="true" data-allow-zero="true" data-max="9999999999"
+                                       class="form-control cb-num"
+                                       th:classappend="${#fields.hasErrors('priceAmount')} ? 'is-invalid' : ''"
+                                       placeholder="Bắt buộc > 0 khi Hoàn thành"/>
+                                <div class="invalid-feedback" th:errors="*{priceAmount}"></div>
+                            </div>
+                            <div class="col-12">
+                                <label for="managerNote" class="form-label fw-semibold small">Ghi chú tiến độ cho khách hàng</label>
+                                <textarea id="managerNote" th:field="*{managerNote}" rows="3" class="form-control"
+                                          th:classappend="${#fields.hasErrors('managerNote')} ? 'is-invalid' : ''"
+                                          placeholder="Ví dụ: Đã hoàn thành 3/5 module, cần OTP đăng nhập lại..."></textarea>
+                                <div class="invalid-feedback" th:errors="*{managerNote}"></div>
+                            </div>
+                            <div class="col-12 text-end">
+                                <button type="submit" class="cb-cta-sweep" data-loading-text="Đang lưu...">
+                                    <i class="bi bi-save"></i>
+                                    <span>Lưu cập nhật</span>
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<script th:src="@{/js/order-detail.js}"></script>
+</body>
+</html>

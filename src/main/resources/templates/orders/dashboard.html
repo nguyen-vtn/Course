@@ -1,0 +1,1252 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="vi">
+<head th:replace="~{fragments/head :: head('Bảng điều khiển')}"></head>
+<body>
+<header th:replace="~{fragments/header :: header}"></header>
+
+<div class="cb-app-shell">
+    <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
+
+    <main class="cb-main-content">
+        <!-- Header linh hoạt theo từng vai trò -->
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+            <div>
+                <h1 class="h4 fw-bold mb-1" th:if="${currentUser != null && currentUser.admin}">Quản trị hệ thống CourseBook</h1>
+                <h1 class="h4 fw-bold mb-1" th:if="${currentUser != null && currentUser.role.name() == 'MANAGER'}">Không gian xử lý đơn</h1>
+                <h1 class="h4 fw-bold mb-1" th:if="${currentUser != null && !currentUser.staff}">Đơn khóa học của bạn</h1>
+
+                <p class="text-secondary small mb-0" th:if="${currentUser != null && currentUser.admin}">
+                    Tổng quan doanh thu, hiệu suất hệ thống, phân quyền tài khoản và nhật ký kiểm toán.
+                </p>
+                <p class="text-secondary small mb-0" th:if="${currentUser != null && currentUser.role.name() == 'MANAGER'}">
+                    Theo dõi các đơn cần xử lý gấp, gửi yêu cầu OTP và xác nhận thanh toán VietQR.
+                </p>
+                <p class="text-secondary small mb-0" th:if="${currentUser != null && !currentUser.staff}">
+                    Xem nhanh tiến độ từng môn học, cung cấp mã xác nhận khi cần và thanh toán VietQR khi hoàn tất.
+                </p>
+            </div>
+
+            <div class="d-flex flex-wrap align-items-center gap-2 align-self-start align-self-md-center">
+                <!-- Nút chuyển đổi phạm vi cho Manager: Đơn xử lý cho khách / Đơn tôi đặt (Glider Segmented Tabs) -->
+                <div th:if="${currentUser != null && currentUser.role.name() == 'MANAGER'}"
+                     class="cb-scope-switcher cb-glider-tabs" role="group" aria-label="Phạm vi đơn hàng của Quản lý">
+                    <span class="cb-glider" aria-hidden="true"></span>
+                    <a th:href="@{/dashboard(scope='assigned')}"
+                       class="cb-scope-btn cb-glider-tab text-decoration-none"
+                       th:classappend="${selectedScope != 'mine'} ? 'active'">
+                        <i class="bi bi-inbox"></i>
+                        <span>Đơn xử lý cho khách</span>
+                    </a>
+                    <a th:href="@{/dashboard(scope='mine')}"
+                       class="cb-scope-btn cb-glider-tab text-decoration-none"
+                       th:classappend="${selectedScope == 'mine'} ? 'active'">
+                        <i class="bi bi-person-check"></i>
+                        <span>Đơn tôi đặt</span>
+                    </a>
+                </div>
+
+                <!-- CTA Đặt lịch (chỉ hiển thị cho Khách hàng và Quản lý, ẩn tuyệt đối với Quản trị viên) -->
+                <a sec:authorize="hasAnyRole('USER','MANAGER')"
+                   th:href="@{/orders/new}"
+                   class="cb-cta-sweep">
+                    <i class="bi bi-plus-circle"></i>
+                    <span>Đặt lịch làm khóa học</span>
+                </a>
+            </div>
+        </div>
+
+        <div th:replace="~{fragments/alerts :: alerts}"></div>
+
+        <!-- ===================================================================
+             1. PHÂN HỆ QUẢN TRỊ VIÊN (ADMIN) — GIÁM SÁT, DOANH THU & KIỂM TOÁN
+             =================================================================== -->
+        <th:block th:if="${currentUser != null && currentUser.admin}">
+            <!-- Khối 1: Tổng quan 3 cột lớn -->
+            <div class="cb-card mb-4">
+                <div class="px-4 py-3 border-bottom d-flex justify-content-between align-items-center">
+                    <span class="fw-bold small text-uppercase text-secondary" style="letter-spacing: 0.04em;">
+                        Tổng quan doanh thu &amp; hệ thống
+                    </span>
+                    <button type="button"
+                            id="btnToggleStats"
+                            class="btn btn-light btn-sm border d-inline-flex align-items-center gap-1"
+                            data-bs-toggle="collapse"
+                            data-bs-target="#dashboardStatsCollapse"
+                            aria-expanded="true"
+                            aria-controls="dashboardStatsCollapse">
+                        <i id="btnToggleStatsIcon" class="bi bi-chevron-up"></i>
+                        <span id="btnToggleStatsLabel">Thu gọn</span>
+                    </button>
+                </div>
+
+                <div id="dashboardStatsCollapse" class="collapse show">
+                    <div class="p-4">
+                        <div class="row g-4 align-items-center">
+                            <div class="col-md-4">
+                                <div class="d-flex align-items-center gap-3">
+                                    <span class="cb-overview-circle cb-circle-emerald">
+                                        <i class="bi bi-cash-coin"></i>
+                                    </span>
+                                    <div>
+                                        <div class="small text-secondary fw-medium">Tổng doanh thu đã thanh toán</div>
+                                        <div class="cb-kpi-big cb-price-amount cb-num"
+                                             th:text="${@fmt.formatVnd(analytics.paidRevenue)}">0 VNĐ</div>
+                                        <div class="small text-secondary mt-1">
+                                            Từ <strong class="text-success cb-num" th:text="${analytics.paidOrders}">0</strong> đơn đã thu tiền
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-md-4">
+                                <div class="d-flex align-items-center gap-3">
+                                    <span class="cb-overview-circle cb-circle-amber">
+                                        <i class="bi bi-check2-circle"></i>
+                                    </span>
+                                    <div>
+                                        <div class="small text-secondary fw-medium">Đơn hoàn thành / Tổng đơn</div>
+                                        <div class="cb-kpi-big cb-num">
+                                            <span th:text="${kpi.completedOrders}">0</span>
+                                            <span class="text-secondary fs-5 fw-normal">/ <span th:text="${kpi.totalOrders}">0</span></span>
+                                        </div>
+                                        <div class="small text-secondary mt-1">
+                                            Tỉ lệ hoàn thành: <strong class="text-success cb-num" th:text="${analytics.completionRatePercent} + '%'">0%</strong>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-md-4">
+                                <div class="d-flex align-items-center gap-3">
+                                    <span class="cb-overview-circle cb-circle-rose">
+                                        <i class="bi bi-people-fill"></i>
+                                    </span>
+                                    <div>
+                                        <div class="small text-secondary fw-medium">Tài khoản hệ thống</div>
+                                        <div class="cb-kpi-big cb-num" th:text="${analytics.totalUsers} + ' tài khoản'">0 tài khoản</div>
+                                        <div class="small text-secondary mt-1">
+                                            <strong class="cb-num" th:text="${analytics.managerCount}">0</strong> Quản lý &middot;
+                                            <strong class="cb-num" th:text="${analytics.customerCount}">0</strong> Khách hàng
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Khối 2: Biểu đồ doanh thu 7 ngày & Hoạt động mới nhất (tự thu gọn ở tab lịch sử) -->
+            <div class="cb-card mb-4">
+                <div class="px-4 py-3 border-bottom d-flex justify-content-between align-items-center gap-2">
+                    <span class="fw-bold small text-uppercase text-secondary" style="letter-spacing: 0.04em;">
+                        <i class="bi bi-graph-up-arrow text-success me-1"></i>Doanh thu 7 ngày &amp; Hoạt động mới nhất
+                    </span>
+                    <button type="button"
+                            id="btnToggleTrend"
+                            class="btn btn-light btn-sm border d-inline-flex align-items-center gap-1"
+                            data-bs-toggle="collapse"
+                            data-bs-target="#dashboardTrendCollapse"
+                            th:attr="aria-expanded=${!isHistoryTab}"
+                            aria-controls="dashboardTrendCollapse">
+                        <i id="btnToggleTrendIcon" class="bi" th:classappend="${isHistoryTab} ? 'bi-chevron-down' : 'bi-chevron-up'"></i>
+                        <span id="btnToggleTrendLabel" th:text="${isHistoryTab} ? 'Mở rộng' : 'Thu gọn'">Thu gọn</span>
+                    </button>
+                </div>
+                <div id="dashboardTrendCollapse"
+                     class="collapse"
+                     th:classappend="${!isHistoryTab} ? 'show'"
+                     th:attr="data-default-collapsed=${isHistoryTab}">
+                    <div class="p-4">
+                        <div class="row g-4">
+                            <div class="col-lg-7">
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <div>
+                                        <h2 class="h6 fw-bold mb-0">
+                                            <i class="bi bi-graph-up-arrow text-success me-2"></i>Doanh thu 7 ngày gần nhất
+                                        </h2>
+                                        <small class="text-secondary">Tổng hợp từ các đơn đã xác nhận thanh toán thành công</small>
+                                    </div>
+                                    <span class="cb-badge badge-completed cb-num" th:text="${analytics.paymentRatePercent} + '% Đã thu'">0%</span>
+                                </div>
+                                <div class="cb-chart-wrap mb-3">
+                                    <canvas id="dashboardTrendChart"
+                                            th:attr="data-labels=${analytics.chartLabelsJson},data-values=${analytics.chartRevenueJson},data-series-label='Doanh thu (VNĐ)',data-is-currency='true'"></canvas>
+                                </div>
+                                <div class="pt-2 border-top">
+                                    <div class="d-flex justify-content-between align-items-center small mb-1">
+                                        <span class="text-secondary fw-medium">Tỉ lệ hoàn thành đơn toàn hệ thống</span>
+                                        <span class="fw-bold text-success cb-num" th:text="${analytics.completionRatePercent} + '%'">0%</span>
+                                    </div>
+                                    <div class="progress" style="height: 7px;">
+                                        <div class="progress-bar bg-success"
+                                             role="progressbar"
+                                             th:style="'width: ' + ${analytics.completionRatePercent} + '%'"
+                                             th:attr="aria-valuenow=${analytics.completionRatePercent}"
+                                             aria-valuemin="0"
+                                             aria-valuemax="100"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-lg-5">
+                                <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+                                    <h2 class="h6 fw-bold mb-0">
+                                        <i class="bi bi-clock-history text-primary me-2"></i>Hoạt động mới nhất
+                                        <small class="text-secondary fw-normal ms-1">(48 giờ qua)</small>
+                                    </h2>
+                                    <a th:href="@{/admin/audit-logs}" class="small fw-semibold text-nowrap">Nhật ký kiểm toán</a>
+                                </div>
+
+                                <div th:if="${#lists.isEmpty(analytics.recentTimeline)}"
+                                     class="text-secondary small py-4 text-center">
+                                    <div class="mb-2">Không có hoạt động mới trong 48 giờ qua</div>
+                                    <div class="d-flex flex-wrap justify-content-center gap-3">
+                                        <a th:href="@{/dashboard(tab='COMPLETED')} + '#ordersSection'" class="small fw-semibold text-decoration-none">
+                                            Xem lịch sử đơn hàng &rarr;
+                                        </a>
+                                        <a th:href="@{/admin/audit-logs}" class="small text-secondary text-decoration-none">
+                                            Nhật ký kiểm toán
+                                        </a>
+                                    </div>
+                                </div>
+
+                                <div th:if="${!#lists.isEmpty(analytics.recentTimeline)}" class="cb-activity-scroll">
+                                    <div class="cb-vtl" role="list">
+                                        <div class="cb-vtl-item cb-timeline-item" role="listitem" th:each="item : ${analytics.recentTimeline}">
+                                            <span class="cb-vtl-bullet"
+                                                  th:classappend="'cb-vtl-' + ${item.newStatus.name()}"
+                                                  aria-hidden="true">
+                                                <i class="bi"
+                                                   th:classappend="${item.newStatus.name() == 'COMPLETED'} ? 'bi-check2' : (${item.newStatus.name() == 'NEED_OTP'} ? 'bi-key-fill' : (${item.newStatus.name() == 'IN_PROGRESS'} ? 'bi-lightning-charge-fill' : (${item.newStatus.name() == 'CANCELLED'} ? 'bi-x' : 'bi-hourglass-split')))"></i>
+                                            </span>
+                                            <a th:href="@{/orders/{id}(id=${item.order.id})}"
+                                               class="cb-vtl-link cb-activity-link text-decoration-none min-w-0">
+                                                <div class="d-flex justify-content-between align-items-center gap-2 min-w-0">
+                                                    <span class="small fw-bold cb-activity-code cb-num text-truncate"
+                                                          th:text="${item.order.orderCode}">CB-...</span>
+                                                    <span class="cb-badge py-0 px-2 flex-shrink-0"
+                                                          th:classappend="${item.newStatus.badgeClass}"
+                                                          th:text="${item.newStatus.label}">Chờ xử lý</span>
+                                                </div>
+                                                <th:block th:with="hasTransition=${item.oldStatus != null && item.oldStatus != item.newStatus},
+                                                                   hasCustomNote=${item.note != null && !#strings.isEmpty(item.note) && item.note != 'Cập nhật trạng thái đơn hàng.'}">
+                                                    <div class="small text-secondary text-truncate" th:if="${hasTransition || hasCustomNote}">
+                                                        <span th:if="${hasTransition}" class="fw-medium"
+                                                              th:text="${item.oldStatus.label + ' → ' + item.newStatus.label}">Chờ xử lý → Hoàn thành</span>
+                                                        <span th:if="${hasTransition && hasCustomNote}"> &middot; </span>
+                                                        <span th:if="${hasCustomNote}" th:text="${item.note}">Ghi chú</span>
+                                                    </div>
+                                                </th:block>
+                                                <div class="text-secondary text-truncate" style="font-size: 0.72rem;">
+                                                    <span th:text="${item.changedBy.fullName}">Người cập nhật</span> &middot;
+                                                    <span class="cb-num" th:text="${#temporals.format(item.changedAt, 'dd/MM HH:mm')}">17/12 10:00</span>
+                                                </div>
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Khối 3: Cấu hình & điều hành nhanh -->
+            <div class="row g-3 mb-4">
+                <div class="col-md-4">
+                    <div class="cb-price-highlight h-100 d-flex flex-column justify-content-between">
+                        <div>
+                            <div class="small text-secondary fw-medium mb-1 d-inline-flex align-items-center gap-1">
+                                <i class="bi bi-tag-fill cb-price-icon"></i>
+                                <span>Giá môn Coursera hiện hành</span>
+                            </div>
+                            <div class="h4 fw-bold cb-price-amount mb-2 cb-num"
+                                 th:text="${@fmt.formatVnd(defaultCoursePrice)}">40,000 VNĐ</div>
+                            <p class="small text-secondary mb-3">Áp dụng đồng nhất cho toàn bộ đơn đặt lịch mới trên hệ thống.</p>
+                        </div>
+                        <button type="button"
+                                class="btn btn-outline-success btn-sm align-self-start fw-semibold"
+                                data-bs-toggle="modal"
+                                data-bs-target="#pricingModal">
+                            <i class="bi bi-gear me-1"></i>Điều chỉnh giá
+                        </button>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="cb-card p-4 h-100 d-flex flex-column justify-content-between">
+                        <div>
+                            <div class="small text-secondary fw-medium mb-1">Phân quyền &amp; Nhân sự</div>
+                            <div class="h5 fw-bold mb-2">Quản lý Quản lý &amp; Khách hàng</div>
+                            <p class="small text-secondary mb-3">Tạo tài khoản mới, thay đổi vai trò hoặc khóa/mở khóa tài khoản người dùng.</p>
+                        </div>
+                        <a th:href="@{/admin/users}" class="btn btn-outline-primary btn-sm align-self-start fw-semibold">
+                            <i class="bi bi-people me-1"></i>Mở quản lý tài khoản
+                        </a>
+                    </div>
+                </div>
+
+                <div class="col-md-4" th:if="${vietQrConfig != null}">
+                    <div class="cb-card p-4 h-100 d-flex flex-column justify-content-between">
+                        <div>
+                            <div class="small text-secondary fw-medium mb-1">Tài khoản nhận chuyển khoản VietQR</div>
+                            <div class="h5 fw-bold mb-1 cb-num" th:text="${vietQrConfig.bankId + ' - ' + vietQrConfig.accountNo}">MB - 0123456789</div>
+                            <p class="small text-secondary mb-3" th:text="${vietQrConfig.accountName}">COURSEBOOK SERVICE</p>
+                        </div>
+                        <small class="text-secondary">
+                            <i class="bi bi-info-circle me-1"></i>Cấu hình tại <code>application.properties</code>
+                        </small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Khối 4 ADMIN: Danh sách đơn hàng toàn hệ thống (mặc định tab Đang hoạt động) -->
+            <div id="ordersSection" class="cb-card overflow-hidden">
+                <div class="p-3 border-bottom bg-white">
+                    <div class="d-flex flex-column flex-xl-row justify-content-between align-items-xl-center gap-3">
+                        <nav class="cb-status-tabs" aria-label="Lọc trạng thái đơn hàng hệ thống">
+                            <a th:href="@{/dashboard(tab='ACTIVE', keyword=${#strings.isEmpty(keyword) ? null : keyword})} + '#ordersSection'"
+                               class="cb-status-tab"
+                               th:classappend="${selectedTab == 'ACTIVE'} ? 'active'">
+                                <span>Đang hoạt động</span>
+                            </a>
+                            <a th:href="@{/dashboard(tab='PENDING', keyword=${#strings.isEmpty(keyword) ? null : keyword})} + '#ordersSection'"
+                               class="cb-status-tab"
+                               th:classappend="${selectedTab == 'PENDING'} ? 'active'">
+                                <span>Chờ xử lý</span>
+                                <span th:if="${kpi.pendingOrders > 0}"
+                                      class="cb-tab-count"
+                                      th:classappend="${tabState.pendingUnseen} ? 'cb-tab-badge-urgent-new' : 'cb-tab-badge-urgent-seen'"
+                                      th:text="${@fmt.formatBadgeCount(kpi.pendingOrders)}">0</span>
+                            </a>
+                            <a th:href="@{/dashboard(tab='NEED_OTP', keyword=${#strings.isEmpty(keyword) ? null : keyword})} + '#ordersSection'"
+                               class="cb-status-tab"
+                               th:classappend="${selectedTab == 'NEED_OTP'} ? 'active'">
+                                <span>Cần OTP</span>
+                                <span th:if="${kpi.needOtpOrders > 0}"
+                                      class="cb-tab-count cb-tab-badge-info"
+                                      th:text="${@fmt.formatBadgeCount(kpi.needOtpOrders)}">0</span>
+                            </a>
+                            <a th:href="@{/dashboard(tab='IN_PROGRESS', keyword=${#strings.isEmpty(keyword) ? null : keyword})} + '#ordersSection'"
+                               class="cb-status-tab"
+                               th:classappend="${selectedTab == 'IN_PROGRESS'} ? 'active'">
+                                <span>Đang làm</span>
+                                <span th:if="${kpi.inProgressOrders > 0}"
+                                      class="cb-tab-count cb-tab-badge-info"
+                                      th:text="${@fmt.formatBadgeCount(kpi.inProgressOrders)}">0</span>
+                            </a>
+                            <a th:href="@{/dashboard(tab='UNPAID_QR', keyword=${#strings.isEmpty(keyword) ? null : keyword})} + '#ordersSection'"
+                               class="cb-status-tab cb-status-tab-qr"
+                               th:classappend="${selectedTab == 'UNPAID_QR'} ? 'active'">
+                                <i class="bi bi-qr-code"></i>
+                                <span>Chờ thu QR</span>
+                                <span th:if="${analytics.unpaidCompletedOrders > 0}"
+                                      class="cb-tab-count"
+                                      th:classappend="${tabState.unpaidQrUnseen} ? 'cb-tab-badge-urgent-new' : 'cb-tab-badge-urgent-seen'"
+                                      th:text="${@fmt.formatBadgeCount(analytics.unpaidCompletedOrders)}">0</span>
+                            </a>
+                            <a th:href="@{/dashboard(tab='COMPLETED', keyword=${#strings.isEmpty(keyword) ? null : keyword})} + '#ordersSection'"
+                               class="cb-status-tab"
+                               th:classappend="${selectedTab == 'COMPLETED'} ? 'active'">
+                                <span>Hoàn thành</span>
+                                <span th:if="${tabState.completedUnseen}" class="cb-tab-dot" aria-label="Có đơn mới hoàn thành"></span>
+                            </a>
+                            <a th:href="@{/dashboard(tab='CANCELLED', keyword=${#strings.isEmpty(keyword) ? null : keyword})} + '#ordersSection'"
+                               class="cb-status-tab"
+                               th:classappend="${selectedTab == 'CANCELLED'} ? 'active'">
+                                <span>Đã hủy</span>
+                                <span th:if="${tabState.cancelledUnseen}" class="cb-tab-dot" aria-label="Có đơn mới đã hủy"></span>
+                            </a>
+                            <a th:href="@{/dashboard(tab='ALL', keyword=${#strings.isEmpty(keyword) ? null : keyword})} + '#ordersSection'"
+                               class="cb-status-tab"
+                               th:classappend="${selectedTab == 'ALL'} ? 'active'">
+                                <span>Tất cả</span>
+                            </a>
+                        </nav>
+
+                        <form th:action="@{/dashboard} + '#ordersSection'" method="get" class="d-flex flex-wrap gap-2 flex-shrink-0 align-items-start" novalidate>
+                            <input type="hidden" name="tab" th:value="${selectedTab}"/>
+                            <div class="input-group input-group-sm" style="width: 240px;">
+                                <span class="input-group-text bg-white"><i class="bi bi-search text-secondary"></i></span>
+                                <input type="text" name="keyword" th:value="${keyword}" class="form-control"
+                                       placeholder="Tìm khóa học, mã đơn, email..." aria-label="Từ khóa tìm kiếm"/>
+                            </div>
+                            <th:block th:if="${isHistoryTab}">
+                                <div style="width: 145px;">
+                                    <input type="date" name="fromDate" th:value="${fromDate}"
+                                           class="form-control form-control-sm" aria-label="Từ ngày" title="Từ ngày"/>
+                                </div>
+                                <div style="width: 145px;">
+                                    <input type="date" name="toDate" th:value="${toDate}"
+                                           class="form-control form-control-sm"
+                                           th:classappend="${dateRangeError != null} ? 'is-invalid' : ''"
+                                           aria-label="Đến ngày" title="Đến ngày"/>
+                                    <div class="invalid-feedback cb-field-error d-block"
+                                         th:if="${dateRangeError != null}" th:text="${dateRangeError}"></div>
+                                </div>
+                            </th:block>
+                            <button type="submit" class="btn btn-primary btn-sm px-3">Lọc</button>
+                            <a th:if="${!#strings.isEmpty(keyword) || fromDate != null || toDate != null || selectedTab != 'ACTIVE'}"
+                               th:href="@{/dashboard}"
+                               class="btn btn-outline-secondary btn-sm"
+                               title="Về tab Đang hoạt động">
+                                <i class="bi bi-arrow-counterclockwise"></i>
+                            </a>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                        <tr>
+                            <th class="ps-3 text-nowrap">Mã đơn</th>
+                            <th>Khóa học &amp; Phương thức</th>
+                            <th>Khách hàng</th>
+                            <th class="text-nowrap">Trạng thái</th>
+                            <th class="text-nowrap">Thanh toán</th>
+                            <th class="text-nowrap">Giao dịch / Hoàn tiền</th>
+                            <th class="text-end pe-3 text-nowrap">Thao tác</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${orderPage.empty}">
+                            <td colspan="7" class="text-center py-5 text-secondary">
+                                <i class="bi bi-inbox fs-2 d-block mb-2"></i>
+                                Chưa có đơn hàng nào khớp tab hiện tại.
+                            </td>
+                        </tr>
+                        <tr th:each="order : ${orderPage.content}">
+                            <td class="ps-3 fw-semibold text-primary text-nowrap cb-num" th:text="${order.orderCode}">CB-...</td>
+                            <td class="cb-course-cell">
+                                <div class="fw-semibold text-truncate" th:title="${order.courseName}" th:text="${order.courseName}">Tên khóa học</div>
+                                <small class="text-secondary d-block text-truncate" th:text="${@fmt.shortMethodLabel(order.loginMethod)}"></small>
+                            </td>
+                            <td>
+                                <div class="small fw-medium text-nowrap" th:text="${order.user.fullName}">Khách</div>
+                                <small class="text-secondary d-block text-truncate" style="max-width: 170px;" th:text="${order.user.email}"></small>
+                            </td>
+                            <td class="text-nowrap">
+                                <span class="cb-badge" th:classappend="${order.status.badgeClass}" th:text="${order.status.label}">Chờ xử lý</span>
+                            </td>
+                            <td class="text-nowrap small">
+                                <span class="cb-badge" th:classappend="${order.paymentStatus.badgeClass}" th:text="${order.paymentStatus.label}">Chưa thanh toán</span>
+                                <div class="mt-1 cb-num fw-semibold"
+                                     th:classappend="${order.paymentStatus.name() == 'PAID'} ? 'cb-price-amount' : 'text-secondary'"
+                                     style="font-size: 0.76rem;"
+                                     th:if="${order.priceAmount != null}"
+                                     th:text="${@fmt.formatVnd(order.priceAmount)}">40,000 VNĐ</div>
+                            </td>
+                            <td class="text-nowrap small" th:with="ptx=${latestPaymentTxMap != null ? latestPaymentTxMap.get(order.id) : null}">
+                                <span th:if="${ptx == null}" class="text-secondary">-</span>
+                                <th:block th:if="${ptx != null}">
+                                    <div class="font-monospace fw-semibold cb-num" style="font-size: 0.75rem;" th:text="${ptx.txCode}">TXN-...</div>
+                                    <span th:if="${ptx.refundStatus.name() != 'NONE'}"
+                                          class="cb-badge py-0 px-2 mt-1 d-inline-block"
+                                          th:classappend="${ptx.refundStatus.badgeClass}"
+                                          th:text="${ptx.refundStatus.label}">Chờ hoàn tiền</span>
+                                </th:block>
+                            </td>
+                            <td class="text-end pe-3 text-nowrap">
+                                <a th:href="@{/orders/{id}(id=${order.id})}" class="btn btn-sm btn-outline-secondary">
+                                    Chi tiết
+                                </a>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div th:if="${orderPage.totalPages > 1}"
+                     class="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 px-3 py-3 border-top bg-light bg-opacity-50"
+                     th:with="fromItem=${orderPage.number * orderPage.size + 1},
+                              toItem=${orderPage.number * orderPage.size + orderPage.numberOfElements}">
+                    <small class="text-secondary cb-num">
+                        Hiển thị <strong th:text="${fromItem}">1</strong>–<strong th:text="${toItem}">10</strong>
+                        trên tổng <strong th:text="${orderPage.totalElements}">15</strong> đơn
+                    </small>
+                    <nav aria-label="Phân trang danh sách đơn">
+                        <ul class="pagination pagination-sm mb-0">
+                            <li class="page-item" th:classappend="${orderPage.first} ? 'disabled'">
+                                <a class="page-link"
+                                   th:href="@{/dashboard(tab=${selectedTab}, page=${orderPage.number - 1}, keyword=${#strings.isEmpty(keyword) ? null : keyword}, fromDate=${fromDate}, toDate=${toDate})} + '#ordersSection'">Trước</a>
+                            </li>
+                            <li class="page-item"
+                                th:each="i : ${#numbers.sequence(0, orderPage.totalPages - 1)}"
+                                th:classappend="${i == orderPage.number} ? 'active'">
+                                <a class="page-link"
+                                   th:text="${i + 1}"
+                                   th:href="@{/dashboard(tab=${selectedTab}, page=${i}, keyword=${#strings.isEmpty(keyword) ? null : keyword}, fromDate=${fromDate}, toDate=${toDate})} + '#ordersSection'">1</a>
+                            </li>
+                            <li class="page-item" th:classappend="${orderPage.last} ? 'disabled'">
+                                <a class="page-link"
+                                   th:href="@{/dashboard(tab=${selectedTab}, page=${orderPage.number + 1}, keyword=${#strings.isEmpty(keyword) ? null : keyword}, fromDate=${fromDate}, toDate=${toDate})} + '#ordersSection'">Sau</a>
+                            </li>
+                        </ul>
+                    </nav>
+                </div>
+            </div>
+        </th:block>
+
+        <!-- ===================================================================
+             2. PHÂN HỆ QUẢN LÝ (MANAGER) — ĐIỀU PHỐI CÔNG VIỆC RÕ RÀNG
+             =================================================================== -->
+        <th:block th:if="${currentUser != null && currentUser.role.name() == 'MANAGER'}">
+            <!-- Dải 4 thẻ gọn khi Manager xem chế độ "Đơn tôi đặt" (giống Khách hàng) -->
+            <div th:if="${selectedScope == 'mine'}" class="row row-cols-2 row-cols-lg-4 g-3 mb-4">
+                <div class="col">
+                    <div class="cb-top-border-card cb-top-blue h-100">
+                        <div class="small text-secondary fw-medium mb-1">Đang thực hiện</div>
+                        <div class="cb-mini-value text-primary cb-num" th:text="${kpi.pendingOrders + kpi.inProgressOrders}">0</div>
+                        <div class="small text-secondary mt-1">Đơn chờ tiếp nhận hoặc đang làm</div>
+                    </div>
+                </div>
+                <div class="col">
+                    <div class="cb-top-border-card cb-top-amber h-100">
+                        <div class="small text-secondary fw-medium mb-1">Cần hành động</div>
+                        <div class="cb-mini-value text-warning-emphasis cb-num" th:text="${kpi.needOtpOrders + analytics.unpaidCompletedOrders}">0</div>
+                        <div class="small text-secondary mt-1">Nhập OTP hoặc thanh toán QR</div>
+                    </div>
+                </div>
+                <div class="col">
+                    <div class="cb-top-border-card cb-top-emerald h-100">
+                        <div class="small text-secondary fw-medium mb-1">Đã hoàn thành</div>
+                        <div class="cb-mini-value text-success cb-num" th:text="${kpi.completedOrders}">0</div>
+                        <div class="small text-secondary mt-1">Khóa học đã xử lý xong</div>
+                    </div>
+                </div>
+                <div class="col">
+                    <div class="cb-price-highlight h-100 d-flex flex-column justify-content-center">
+                        <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                            <div class="small text-secondary fw-medium d-inline-flex align-items-center gap-1">
+                                <i class="bi bi-wallet2 cb-price-icon"></i>
+                                <span>Số dư hiện tại</span>
+                            </div>
+                            <button type="button"
+                                    class="btn btn-success btn-sm py-0 px-2 fw-semibold"
+                                    style="font-size: 0.74rem;"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#walletTopupModal">
+                                <i class="bi bi-plus-lg"></i> Nạp ví
+                            </button>
+                        </div>
+                        <div class="cb-mini-value cb-price-amount cb-num"
+                             th:text="${currentUserBalance != null ? @fmt.formatVnd(currentUserBalance) : '0 VNĐ'}">0 VNĐ</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dải 5 KPI tinh gọn khi Manager xem "Đơn xử lý cho khách" -->
+            <div th:if="${selectedScope != 'mine'}"
+                 class="row row-cols-2 row-cols-md-3 row-cols-xl-5 g-3 mb-4"
+                 th:with="isPending=${selectedStatus != null && selectedStatus.name() == 'PENDING'},
+                          isNeedOtp=${selectedStatus != null && selectedStatus.name() == 'NEED_OTP'},
+                          isInProgress=${selectedStatus != null && selectedStatus.name() == 'IN_PROGRESS'},
+                          isQr=${selectedPaymentStatus != null && selectedPaymentStatus.name() == 'UNPAID'},
+                          isCompleted=${selectedStatus != null && selectedStatus.name() == 'COMPLETED' && selectedPaymentStatus == null}">
+                <div class="col">
+                    <a th:href="${isPending} ? @{/dashboard(scope=${selectedScope}, keyword=${#strings.isEmpty(keyword) ? null : keyword})} + '#ordersSection' : @{/dashboard(scope=${selectedScope}, status='PENDING', keyword=${#strings.isEmpty(keyword) ? null : keyword})} + '#ordersSection'"
+                       class="cb-top-border-card cb-filter-card cb-top-amber h-100 d-block text-decoration-none"
+                       th:classappend="${isPending} ? 'active'">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="small text-secondary fw-medium">Cần tiếp nhận</span>
+                            <i class="bi bi-hourglass-split small text-warning"></i>
+                        </div>
+                        <div class="cb-mini-value text-warning-emphasis cb-num" th:text="${kpi.pendingOrders}">0</div>
+                    </a>
+                </div>
+                <div class="col">
+                    <a th:href="${isNeedOtp} ? @{/dashboard(scope=${selectedScope}, keyword=${#strings.isEmpty(keyword) ? null : keyword})} + '#ordersSection' : @{/dashboard(scope=${selectedScope}, status='NEED_OTP', keyword=${#strings.isEmpty(keyword) ? null : keyword})} + '#ordersSection'"
+                       class="cb-top-border-card cb-filter-card cb-top-red h-100 d-block text-decoration-none"
+                       th:classappend="${isNeedOtp} ? 'active'">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="small text-secondary fw-medium">Chờ khách gửi OTP</span>
+                            <i class="bi bi-key small text-danger"></i>
+                        </div>
+                        <div class="cb-mini-value text-danger cb-num" th:text="${kpi.needOtpOrders}">0</div>
+                    </a>
+                </div>
+                <div class="col">
+                    <a th:href="${isInProgress} ? @{/dashboard(scope=${selectedScope}, keyword=${#strings.isEmpty(keyword) ? null : keyword})} + '#ordersSection' : @{/dashboard(scope=${selectedScope}, status='IN_PROGRESS', keyword=${#strings.isEmpty(keyword) ? null : keyword})} + '#ordersSection'"
+                       class="cb-top-border-card cb-filter-card cb-top-blue h-100 d-block text-decoration-none"
+                       th:classappend="${isInProgress} ? 'active'">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="small text-secondary fw-medium">Đang xử lý</span>
+                            <i class="bi bi-lightning-charge small text-primary"></i>
+                        </div>
+                        <div class="cb-mini-value text-primary cb-num" th:text="${kpi.inProgressOrders}">0</div>
+                    </a>
+                </div>
+                <div class="col">
+                    <a th:href="${isQr} ? @{/dashboard(scope=${selectedScope}, keyword=${#strings.isEmpty(keyword) ? null : keyword})} + '#ordersSection' : @{/dashboard(scope=${selectedScope}, status='COMPLETED', paymentStatus='UNPAID', keyword=${#strings.isEmpty(keyword) ? null : keyword})} + '#ordersSection'"
+                       class="cb-top-border-card cb-filter-card cb-top-red h-100 d-block text-decoration-none"
+                       th:classappend="${isQr} ? 'active'">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="small text-secondary fw-medium">Chờ xác nhận thu QR</span>
+                            <i class="bi bi-qr-code small text-danger"></i>
+                        </div>
+                        <div class="cb-mini-value text-danger cb-num" th:text="${analytics.unpaidCompletedOrders}">0</div>
+                    </a>
+                </div>
+                <div class="col">
+                    <a th:href="${isCompleted} ? @{/dashboard(scope=${selectedScope}, keyword=${#strings.isEmpty(keyword) ? null : keyword})} + '#ordersSection' : @{/dashboard(scope=${selectedScope}, status='COMPLETED', keyword=${#strings.isEmpty(keyword) ? null : keyword})} + '#ordersSection'"
+                       class="cb-top-border-card cb-filter-card cb-top-emerald h-100 d-block text-decoration-none"
+                       th:classappend="${isCompleted} ? 'active'">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="small text-secondary fw-medium">Hoàn thành</span>
+                            <i class="bi bi-check2-circle small text-success"></i>
+                        </div>
+                        <div class="cb-mini-value text-success cb-num" th:text="${kpi.completedOrders}">0</div>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Bảng xử lý đơn đưa lên ưu tiên ngay dưới KPI -->
+            <div id="ordersSection" class="cb-card overflow-hidden mb-4">
+                <div class="p-3 border-bottom bg-white">
+                    <div class="d-flex flex-column flex-xl-row justify-content-between align-items-xl-center gap-3">
+                        <nav class="cb-status-tabs" aria-label="Lọc trạng thái đơn hàng"
+                             th:with="isMine=${selectedScope == 'mine'}">
+                            <a th:href="@{/dashboard(scope=${selectedScope}, tab='ACTIVE', keyword=${#strings.isEmpty(keyword) ? null : keyword})} + '#ordersSection'"
+                               class="cb-status-tab"
+                               th:classappend="${selectedTab == 'ACTIVE'} ? 'active'">
+                                <span>Đang hoạt động</span>
+                            </a>
+                            <a th:href="@{/dashboard(scope=${selectedScope}, tab='PENDING', keyword=${#strings.isEmpty(keyword) ? null : keyword})} + '#ordersSection'"
+                               class="cb-status-tab"
+                               th:classappend="${selectedTab == 'PENDING'} ? 'active'">
+                                <span>Chờ xử lý</span>
+                                <span th:if="${kpi.pendingOrders > 0}"
+                                      class="cb-tab-count"
+                                      th:classappend="${isMine} ? 'cb-tab-badge-info' : (${tabState.pendingUnseen} ? 'cb-tab-badge-urgent-new' : 'cb-tab-badge-urgent-seen')"
+                                      th:text="${@fmt.formatBadgeCount(kpi.pendingOrders)}">0</span>
+                            </a>
+                            <a th:href="@{/dashboard(scope=${selectedScope}, tab='NEED_OTP', keyword=${#strings.isEmpty(keyword) ? null : keyword})} + '#ordersSection'"
+                               class="cb-status-tab"
+                               th:classappend="${selectedTab == 'NEED_OTP'} ? 'active'">
+                                <span>Cần OTP</span>
+                                <span th:if="${kpi.needOtpOrders > 0}"
+                                      class="cb-tab-count"
+                                      th:classappend="${isMine} ? (${tabState.needOtpUnseen} ? 'cb-tab-badge-urgent-new' : 'cb-tab-badge-urgent-seen') : 'cb-tab-badge-info'"
+                                      th:text="${@fmt.formatBadgeCount(kpi.needOtpOrders)}">0</span>
+                            </a>
+                            <a th:href="@{/dashboard(scope=${selectedScope}, tab='IN_PROGRESS', keyword=${#strings.isEmpty(keyword) ? null : keyword})} + '#ordersSection'"
+                               class="cb-status-tab"
+                               th:classappend="${selectedTab == 'IN_PROGRESS'} ? 'active'">
+                                <span>Đang làm</span>
+                                <span th:if="${kpi.inProgressOrders > 0}"
+                                      class="cb-tab-count cb-tab-badge-info"
+                                      th:text="${@fmt.formatBadgeCount(kpi.inProgressOrders)}">0</span>
+                            </a>
+                            <a th:href="@{/dashboard(scope=${selectedScope}, tab='UNPAID_QR', keyword=${#strings.isEmpty(keyword) ? null : keyword})} + '#ordersSection'"
+                               class="cb-status-tab cb-status-tab-qr"
+                               th:classappend="${selectedTab == 'UNPAID_QR'} ? 'active'">
+                                <i class="bi bi-qr-code"></i>
+                                <span>Chờ thu QR</span>
+                                <span th:if="${analytics.unpaidCompletedOrders > 0}"
+                                      class="cb-tab-count"
+                                      th:classappend="${tabState.unpaidQrUnseen} ? 'cb-tab-badge-urgent-new' : 'cb-tab-badge-urgent-seen'"
+                                      th:text="${@fmt.formatBadgeCount(analytics.unpaidCompletedOrders)}">0</span>
+                            </a>
+                            <a th:href="@{/dashboard(scope=${selectedScope}, tab='COMPLETED', keyword=${#strings.isEmpty(keyword) ? null : keyword})} + '#ordersSection'"
+                               class="cb-status-tab"
+                               th:classappend="${selectedTab == 'COMPLETED'} ? 'active'">
+                                <span>Hoàn thành</span>
+                                <span th:if="${tabState.completedUnseen}" class="cb-tab-dot" aria-label="Có đơn mới hoàn thành"></span>
+                            </a>
+                            <a th:href="@{/dashboard(scope=${selectedScope}, tab='CANCELLED', keyword=${#strings.isEmpty(keyword) ? null : keyword})} + '#ordersSection'"
+                               class="cb-status-tab"
+                               th:classappend="${selectedTab == 'CANCELLED'} ? 'active'">
+                                <span>Đã hủy</span>
+                                <span th:if="${tabState.cancelledUnseen}" class="cb-tab-dot" aria-label="Có đơn mới đã hủy"></span>
+                            </a>
+                            <a th:href="@{/dashboard(scope=${selectedScope}, tab='ALL', keyword=${#strings.isEmpty(keyword) ? null : keyword})} + '#ordersSection'"
+                               class="cb-status-tab"
+                               th:classappend="${selectedTab == 'ALL'} ? 'active'">
+                                <span>Tất cả</span>
+                            </a>
+                        </nav>
+
+                        <form th:action="@{/dashboard} + '#ordersSection'" method="get" class="d-flex flex-wrap gap-2 flex-shrink-0 align-items-start" novalidate>
+                            <input type="hidden" name="scope" th:value="${selectedScope}"/>
+                            <input type="hidden" name="tab" th:value="${selectedTab}"/>
+                            <div class="input-group input-group-sm" style="width: 240px;">
+                                <span class="input-group-text bg-white"><i class="bi bi-search text-secondary"></i></span>
+                                <input type="text" name="keyword" th:value="${keyword}" class="form-control"
+                                       placeholder="Tìm khóa học, mã đơn, email..." aria-label="Từ khóa tìm kiếm"/>
+                            </div>
+                            <th:block th:if="${isHistoryTab}">
+                                <div style="width: 145px;">
+                                    <input type="date" name="fromDate" th:value="${fromDate}"
+                                           class="form-control form-control-sm" aria-label="Từ ngày" title="Từ ngày"/>
+                                </div>
+                                <div style="width: 145px;">
+                                    <input type="date" name="toDate" th:value="${toDate}"
+                                           class="form-control form-control-sm"
+                                           th:classappend="${dateRangeError != null} ? 'is-invalid' : ''"
+                                           aria-label="Đến ngày" title="Đến ngày"/>
+                                    <div class="invalid-feedback cb-field-error d-block"
+                                         th:if="${dateRangeError != null}" th:text="${dateRangeError}"></div>
+                                </div>
+                            </th:block>
+                            <button type="submit" class="btn btn-primary btn-sm px-3">Lọc</button>
+                            <a th:if="${!#strings.isEmpty(keyword) || fromDate != null || toDate != null || selectedTab != 'ACTIVE'}"
+                               th:href="@{/dashboard(scope=${selectedScope})}"
+                               class="btn btn-outline-secondary btn-sm"
+                               title="Về tab Đang hoạt động">
+                                <i class="bi bi-arrow-counterclockwise"></i>
+                            </a>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                        <tr>
+                            <th class="ps-3 text-nowrap">Mã đơn</th>
+                            <th>Khóa học &amp; Phương thức</th>
+                            <th>Khách hàng</th>
+                            <th class="text-nowrap">Trạng thái</th>
+                            <th class="text-nowrap">Thanh toán</th>
+                            <th class="text-nowrap">Deadline</th>
+                            <th class="text-end pe-3 text-nowrap">Thao tác</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${orderPage.empty}">
+                            <td colspan="7" class="text-center py-5 text-secondary">
+                                <i class="bi bi-inbox fs-2 d-block mb-2"></i>
+                                Chưa có đơn hàng nào khớp điều kiện hiện tại.
+                            </td>
+                        </tr>
+                        <tr th:each="order : ${orderPage.content}">
+                            <td class="ps-3 text-nowrap">
+                                <span class="fw-semibold text-primary cb-num" th:text="${order.orderCode}">CB-20261217-ABCD</span>
+                                <span th:if="${currentUser != null && order.user.id == currentUser.id}"
+                                      class="cb-badge badge-role-manager py-0 px-2 d-block mt-1" style="width: fit-content; font-size: 0.68rem;">
+                                    Đơn tôi đặt
+                                </span>
+                            </td>
+                            <td class="cb-course-cell">
+                                <div class="fw-semibold text-truncate" th:title="${order.courseName}" th:text="${order.courseName}">Tên khóa học</div>
+                                <small class="text-secondary d-block text-truncate">
+                                    <span th:text="${@fmt.shortMethodLabel(order.loginMethod)}">Tài khoản Course</span>
+                                    <span th:if="${order.courseEmail != null}" th:text="' · ' + ${order.courseEmail}"></span>
+                                </small>
+                            </td>
+                            <td>
+                                <div class="small fw-medium text-nowrap" th:text="${order.user.fullName}">Khách</div>
+                                <small class="text-secondary d-block text-truncate" style="max-width: 170px;" th:text="${order.user.email}">email</small>
+                            </td>
+                            <td class="text-nowrap">
+                                <span class="cb-badge" th:classappend="${order.status.badgeClass}" th:text="${order.status.label}">Chờ xử lý</span>
+                            </td>
+                            <td class="text-nowrap small">
+                                <span class="cb-badge" th:classappend="${order.paymentStatus.badgeClass}" th:text="${order.paymentStatus.label}">Chưa thanh toán</span>
+                                <div class="mt-1 cb-num fw-semibold"
+                                     th:classappend="${order.paymentStatus.name() == 'PAID'} ? 'cb-price-amount' : 'text-secondary'"
+                                     style="font-size: 0.76rem;"
+                                     th:if="${order.priceAmount != null}"
+                                     th:text="${@fmt.formatVnd(order.priceAmount)}">40,000 VNĐ</div>
+                            </td>
+                            <td class="small text-nowrap cb-num">
+                                <span th:if="${order.expectedDeadline != null}"
+                                      th:text="${#temporals.format(order.expectedDeadline, 'dd/MM/yyyy')}">20/12/2026</span>
+                                <span th:if="${order.expectedDeadline == null}" class="text-secondary">Chưa hẹn</span>
+                            </td>
+                            <td class="text-end pe-3 text-nowrap"
+                                th:with="isClosed=${order.status.name() == 'CANCELLED' || (order.status.name() == 'COMPLETED' && order.paymentStatus.name() == 'PAID')}">
+                                <form th:if="${selectedScope == 'mine' && order.user.id == currentUser.id && order.status.name() == 'PENDING'}"
+                                      th:action="@{/orders/{id}/cancel(id=${order.id}, from='dashboard')}"
+                                      method="post"
+                                      novalidate
+                                      data-skip-validation="true"
+                                      class="d-inline me-1"
+                                      th:attr="data-confirm=${order.paymentStatus.name() == 'PAID'} ? 'Đơn đã thanh toán sẽ chuyển sang Đã hủy và hoàn 100% tiền vào ví của bạn. Bạn chắc chắn muốn hủy?' : 'Đơn chưa xử lý sẽ bị xóa vĩnh viễn. Bạn chắc chắn muốn hủy?'">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" data-loading-text="Đang hủy...">
+                                        Hủy đơn
+                                    </button>
+                                </form>
+                                <a th:if="${selectedScope == 'mine' && order.awaitingPrepaidVietQr}"
+                                   th:href="@{/orders/{id}(id=${order.id})} + '#vietqrSection'"
+                                   class="btn btn-sm btn-success fw-semibold me-1">
+                                    <i class="bi bi-qr-code me-1"></i>Thanh toán QR
+                                </a>
+                                <a th:href="@{/orders/{id}(id=${order.id})}"
+                                   class="btn btn-sm"
+                                   th:classappend="${isClosed} ? 'btn-outline-secondary' : (${selectedScope == 'mine'} ? 'btn-outline-primary' : 'btn-primary fw-semibold')">
+                                    <span th:text="${isClosed || selectedScope == 'mine'} ? 'Chi tiết' : 'Xử lý'">Xử lý</span>
+                                </a>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div th:if="${orderPage.totalPages > 1}"
+                     class="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 px-3 py-3 border-top bg-light bg-opacity-50"
+                     th:with="fromItem=${orderPage.number * orderPage.size + 1},
+                              toItem=${orderPage.number * orderPage.size + orderPage.numberOfElements}">
+                    <small class="text-secondary cb-num">
+                        Hiển thị <strong th:text="${fromItem}">1</strong>–<strong th:text="${toItem}">10</strong>
+                        trên tổng <strong th:text="${orderPage.totalElements}">15</strong> đơn
+                    </small>
+                    <nav aria-label="Phân trang danh sách đơn">
+                        <ul class="pagination pagination-sm mb-0">
+                            <li class="page-item" th:classappend="${orderPage.first} ? 'disabled'">
+                                <a class="page-link"
+                                   th:href="@{/dashboard(scope=${selectedScope}, tab=${selectedTab}, page=${orderPage.number - 1}, keyword=${#strings.isEmpty(keyword) ? null : keyword}, fromDate=${fromDate}, toDate=${toDate})} + '#ordersSection'">
+                                    Trước
+                                </a>
+                            </li>
+                            <li class="page-item"
+                                th:each="i : ${#numbers.sequence(0, orderPage.totalPages - 1)}"
+                                th:classappend="${i == orderPage.number} ? 'active'">
+                                <a class="page-link"
+                                   th:text="${i + 1}"
+                                   th:href="@{/dashboard(scope=${selectedScope}, tab=${selectedTab}, page=${i}, keyword=${#strings.isEmpty(keyword) ? null : keyword}, fromDate=${fromDate}, toDate=${toDate})} + '#ordersSection'">1</a>
+                            </li>
+                            <li class="page-item" th:classappend="${orderPage.last} ? 'disabled'">
+                                <a class="page-link"
+                                   th:href="@{/dashboard(scope=${selectedScope}, tab=${selectedTab}, page=${orderPage.number + 1}, keyword=${#strings.isEmpty(keyword) ? null : keyword}, fromDate=${fromDate}, toDate=${toDate})} + '#ordersSection'">
+                                    Sau
+                                </a>
+                            </li>
+                        </ul>
+                    </nav>
+                </div>
+            </div>
+
+            <!-- Khối biểu đồ xu hướng 7 ngày & hoạt động mới nhất (chỉ hiện ở chế độ Đơn xử lý cho khách, tự thu gọn ở tab lịch sử) -->
+            <div class="cb-card" th:if="${selectedScope != 'mine'}">
+                <div class="px-4 py-3 border-bottom d-flex justify-content-between align-items-center">
+                    <span class="fw-bold small text-uppercase text-secondary" style="letter-spacing: 0.04em;">
+                        <i class="bi bi-graph-up-arrow text-success me-1"></i>Xu hướng 7 ngày &amp; Hoạt động mới nhất
+                    </span>
+                    <button type="button"
+                            id="btnToggleTrend"
+                            class="btn btn-light btn-sm border d-inline-flex align-items-center gap-1"
+                            data-bs-toggle="collapse"
+                            data-bs-target="#dashboardTrendCollapse"
+                            th:attr="aria-expanded=${!isHistoryTab}"
+                            aria-controls="dashboardTrendCollapse">
+                        <i id="btnToggleTrendIcon" class="bi" th:classappend="${isHistoryTab} ? 'bi-chevron-down' : 'bi-chevron-up'"></i>
+                        <span id="btnToggleTrendLabel" th:text="${isHistoryTab} ? 'Mở rộng' : 'Thu gọn'">Thu gọn</span>
+                    </button>
+                </div>
+                <div id="dashboardTrendCollapse"
+                     class="collapse"
+                     th:classappend="${!isHistoryTab} ? 'show'"
+                     th:attr="data-default-collapsed=${isHistoryTab}">
+                    <div class="p-4">
+                        <div class="row g-4">
+                            <div class="col-lg-7">
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <span class="small text-secondary fw-medium">Số lượng đơn theo ngày (7 ngày gần nhất)</span>
+                                    <span class="cb-badge badge-completed cb-num" th:text="${analytics.completionRatePercent} + '% Hoàn thành'">0%</span>
+                                </div>
+                                <div class="cb-chart-wrap mb-3">
+                                    <canvas id="dashboardTrendChart"
+                                            th:attr="data-labels=${analytics.chartLabelsJson},data-values=${analytics.chartOrdersJson},data-series-label='Số đơn hàng',data-is-currency='false'"></canvas>
+                                </div>
+                                <div class="pt-2 border-top">
+                                    <div class="d-flex justify-content-between align-items-center small mb-1">
+                                        <span class="text-secondary fw-medium">Tiến độ thu tiền đơn hoàn thành</span>
+                                        <span class="fw-bold text-success cb-num" th:text="${analytics.paymentRatePercent} + '%'">0%</span>
+                                    </div>
+                                    <div class="progress" style="height: 7px;">
+                                        <div class="progress-bar bg-success"
+                                             role="progressbar"
+                                             th:style="'width: ' + ${analytics.paymentRatePercent} + '%'"
+                                             th:attr="aria-valuenow=${analytics.paymentRatePercent}"
+                                             aria-valuemin="0"
+                                             aria-valuemax="100"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-lg-5">
+                                <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+                                    <h2 class="h6 fw-bold mb-0">
+                                        <i class="bi bi-clock-history text-primary me-2"></i>Hoạt động mới nhất
+                                    </h2>
+                                    <small class="text-secondary text-nowrap">48 giờ qua</small>
+                                </div>
+                                <div th:if="${#lists.isEmpty(analytics.recentTimeline)}" class="text-secondary small py-4 text-center">
+                                    <div class="mb-2">Không có hoạt động mới trong 48 giờ qua</div>
+                                    <a th:href="@{/dashboard(scope=${selectedScope}, tab='COMPLETED')} + '#ordersSection'" class="small fw-semibold text-decoration-none">
+                                        Xem lịch sử đơn hàng &rarr;
+                                    </a>
+                                </div>
+                                <div th:if="${!#lists.isEmpty(analytics.recentTimeline)}" class="cb-activity-scroll">
+                                    <div class="cb-vtl" role="list">
+                                        <div class="cb-vtl-item cb-timeline-item" role="listitem" th:each="item : ${analytics.recentTimeline}">
+                                            <span class="cb-vtl-bullet"
+                                                  th:classappend="'cb-vtl-' + ${item.newStatus.name()}"
+                                                  aria-hidden="true">
+                                                <i class="bi"
+                                                   th:classappend="${item.newStatus.name() == 'COMPLETED'} ? 'bi-check2' : (${item.newStatus.name() == 'NEED_OTP'} ? 'bi-key-fill' : (${item.newStatus.name() == 'IN_PROGRESS'} ? 'bi-lightning-charge-fill' : (${item.newStatus.name() == 'CANCELLED'} ? 'bi-x' : 'bi-hourglass-split')))"></i>
+                                            </span>
+                                            <a th:href="@{/orders/{id}(id=${item.order.id})}"
+                                               class="cb-vtl-link cb-activity-link text-decoration-none min-w-0">
+                                                <div class="d-flex justify-content-between align-items-center gap-2 min-w-0">
+                                                    <span class="small fw-bold cb-activity-code cb-num text-truncate"
+                                                          th:text="${item.order.orderCode}">CB-...</span>
+                                                    <span class="cb-badge py-0 px-2 flex-shrink-0"
+                                                          th:classappend="${item.newStatus.badgeClass}"
+                                                          th:text="${item.newStatus.label}">Chờ xử lý</span>
+                                                </div>
+                                                <th:block th:with="hasTransition=${item.oldStatus != null && item.oldStatus != item.newStatus},
+                                                                   hasCustomNote=${item.note != null && !#strings.isEmpty(item.note) && item.note != 'Cập nhật trạng thái đơn hàng.'}">
+                                                    <div class="small text-secondary text-truncate" th:if="${hasTransition || hasCustomNote}">
+                                                        <span th:if="${hasTransition}" class="fw-medium"
+                                                              th:text="${item.oldStatus.label + ' → ' + item.newStatus.label}">Chờ xử lý → Hoàn thành</span>
+                                                        <span th:if="${hasTransition && hasCustomNote}"> &middot; </span>
+                                                        <span th:if="${hasCustomNote}" th:text="${item.note}">Ghi chú</span>
+                                                    </div>
+                                                </th:block>
+                                                <div class="text-secondary text-truncate" style="font-size: 0.72rem;">
+                                                    <span th:text="${item.changedBy.fullName}">Người cập nhật</span> &middot;
+                                                    <span class="cb-num" th:text="${#temporals.format(item.changedAt, 'dd/MM HH:mm')}">17/12 10:00</span>
+                                                </div>
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </th:block>
+
+        <!-- ===================================================================
+             3. PHÂN HỆ KHÁCH HÀNG (USER) — TỐI GIẢN, DỄ HIỂU, DỄ THAO TÁC
+             =================================================================== -->
+        <th:block th:if="${currentUser == null || !currentUser.staff}">
+            <!-- 4 thẻ tóm tắt tối giản (không có biểu đồ 7 ngày) -->
+            <div class="row row-cols-2 row-cols-lg-4 g-3 mb-4">
+                <div class="col">
+                    <div class="cb-top-border-card cb-top-blue h-100">
+                        <div class="small text-secondary fw-medium mb-1">Đang thực hiện</div>
+                        <div class="cb-mini-value text-primary cb-num" th:text="${kpi.pendingOrders + kpi.inProgressOrders}">0</div>
+                        <div class="small text-secondary mt-1">Đơn chờ tiếp nhận hoặc đang làm</div>
+                    </div>
+                </div>
+                <div class="col">
+                    <div class="cb-top-border-card cb-top-amber h-100">
+                        <div class="small text-secondary fw-medium mb-1">Cần hành động</div>
+                        <div class="cb-mini-value text-warning-emphasis cb-num" th:text="${kpi.needOtpOrders + analytics.unpaidCompletedOrders}">0</div>
+                        <div class="small text-secondary mt-1">Nhập OTP hoặc thanh toán QR</div>
+                    </div>
+                </div>
+                <div class="col">
+                    <div class="cb-top-border-card cb-top-emerald h-100">
+                        <div class="small text-secondary fw-medium mb-1">Đã hoàn thành</div>
+                        <div class="cb-mini-value text-success cb-num" th:text="${kpi.completedOrders}">0</div>
+                        <div class="small text-secondary mt-1">Khóa học đã xử lý xong</div>
+                    </div>
+                </div>
+                <div class="col">
+                    <div class="cb-price-highlight h-100 d-flex flex-column justify-content-center">
+                        <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                            <div class="small text-secondary fw-medium d-inline-flex align-items-center gap-1">
+                                <i class="bi bi-wallet2 cb-price-icon"></i>
+                                <span>Số dư hiện tại</span>
+                            </div>
+                            <button type="button"
+                                    class="btn btn-success btn-sm py-0 px-2 fw-semibold"
+                                    style="font-size: 0.74rem;"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#walletTopupModal">
+                                <i class="bi bi-plus-lg"></i> Nạp ví
+                            </button>
+                        </div>
+                        <div class="cb-mini-value cb-price-amount cb-num"
+                             th:text="${currentUserBalance != null ? @fmt.formatVnd(currentUserBalance) : '0 VNĐ'}">0 VNĐ</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Danh sách đơn của khách hàng -->
+            <div id="ordersSection" class="cb-card overflow-hidden">
+                <!-- Thanh tab lọc tối giản: luôn hiện "Đang hoạt động" (mặc định); các tab còn lại chỉ hiện khi có đơn thực tế -->
+                <div class="p-3 border-bottom bg-white"
+                     th:if="${kpi.totalOrders > 0 || !#strings.isEmpty(keyword) || selectedTab != 'ACTIVE'}">
+                    <div class="d-flex flex-column flex-xl-row justify-content-between align-items-xl-center gap-3">
+                        <nav class="cb-status-tabs" aria-label="Lọc trạng thái đơn của bạn">
+                            <a th:href="@{/dashboard(tab='ACTIVE', keyword=${#strings.isEmpty(keyword) ? null : keyword})} + '#ordersSection'"
+                               class="cb-status-tab"
+                               th:classappend="${selectedTab == 'ACTIVE'} ? 'active'">
+                                <span>Đang hoạt động</span>
+                            </a>
+                            <a th:if="${kpi.pendingOrders > 0 || selectedTab == 'PENDING'}"
+                               th:href="@{/dashboard(tab='PENDING', keyword=${#strings.isEmpty(keyword) ? null : keyword})} + '#ordersSection'"
+                               class="cb-status-tab"
+                               th:classappend="${selectedTab == 'PENDING'} ? 'active'">
+                                <span>Chờ xử lý</span>
+                                <span th:if="${kpi.pendingOrders > 0}"
+                                      class="cb-tab-count cb-tab-badge-info"
+                                      th:text="${@fmt.formatBadgeCount(kpi.pendingOrders)}">0</span>
+                            </a>
+                            <a th:if="${kpi.needOtpOrders > 0 || selectedTab == 'NEED_OTP'}"
+                               th:href="@{/dashboard(tab='NEED_OTP', keyword=${#strings.isEmpty(keyword) ? null : keyword})} + '#ordersSection'"
+                               class="cb-status-tab"
+                               th:classappend="${selectedTab == 'NEED_OTP'} ? 'active'">
+                                <span>Cần OTP</span>
+                                <span th:if="${kpi.needOtpOrders > 0}"
+                                      class="cb-tab-count"
+                                      th:classappend="${tabState.needOtpUnseen} ? 'cb-tab-badge-urgent-new' : 'cb-tab-badge-urgent-seen'"
+                                      th:text="${@fmt.formatBadgeCount(kpi.needOtpOrders)}">0</span>
+                            </a>
+                            <a th:if="${kpi.inProgressOrders > 0 || selectedTab == 'IN_PROGRESS'}"
+                               th:href="@{/dashboard(tab='IN_PROGRESS', keyword=${#strings.isEmpty(keyword) ? null : keyword})} + '#ordersSection'"
+                               class="cb-status-tab"
+                               th:classappend="${selectedTab == 'IN_PROGRESS'} ? 'active'">
+                                <span>Đang làm</span>
+                                <span th:if="${kpi.inProgressOrders > 0}"
+                                      class="cb-tab-count cb-tab-badge-info"
+                                      th:text="${@fmt.formatBadgeCount(kpi.inProgressOrders)}">0</span>
+                            </a>
+                            <a th:if="${analytics.unpaidCompletedOrders > 0 || selectedTab == 'UNPAID_QR'}"
+                               th:href="@{/dashboard(tab='UNPAID_QR', keyword=${#strings.isEmpty(keyword) ? null : keyword})} + '#ordersSection'"
+                               class="cb-status-tab cb-status-tab-qr"
+                               th:classappend="${selectedTab == 'UNPAID_QR'} ? 'active'">
+                                <i class="bi bi-qr-code"></i>
+                                <span>Thanh toán QR</span>
+                                <span th:if="${analytics.unpaidCompletedOrders > 0}"
+                                      class="cb-tab-count"
+                                      th:classappend="${tabState.unpaidQrUnseen} ? 'cb-tab-badge-urgent-new' : 'cb-tab-badge-urgent-seen'"
+                                      th:text="${@fmt.formatBadgeCount(analytics.unpaidCompletedOrders)}">0</span>
+                            </a>
+                            <a th:if="${kpi.completedOrders > 0 || selectedTab == 'COMPLETED'}"
+                               th:href="@{/dashboard(tab='COMPLETED', keyword=${#strings.isEmpty(keyword) ? null : keyword})} + '#ordersSection'"
+                               class="cb-status-tab"
+                               th:classappend="${selectedTab == 'COMPLETED'} ? 'active'">
+                                <span>Hoàn thành</span>
+                                <span th:if="${tabState.completedUnseen}" class="cb-tab-dot" aria-label="Có đơn mới hoàn thành"></span>
+                            </a>
+                            <a th:if="${kpi.cancelledOrders > 0 || selectedTab == 'CANCELLED'}"
+                               th:href="@{/dashboard(tab='CANCELLED', keyword=${#strings.isEmpty(keyword) ? null : keyword})} + '#ordersSection'"
+                               class="cb-status-tab"
+                               th:classappend="${selectedTab == 'CANCELLED'} ? 'active'">
+                                <span>Đã hủy</span>
+                                <span th:if="${tabState.cancelledUnseen}" class="cb-tab-dot" aria-label="Có đơn mới đã hủy"></span>
+                            </a>
+                            <a th:if="${kpi.totalOrders > 0 || selectedTab == 'ALL'}"
+                               th:href="@{/dashboard(tab='ALL', keyword=${#strings.isEmpty(keyword) ? null : keyword})} + '#ordersSection'"
+                               class="cb-status-tab"
+                               th:classappend="${selectedTab == 'ALL'} ? 'active'">
+                                <span>Tất cả</span>
+                            </a>
+                        </nav>
+
+                        <form th:action="@{/dashboard} + '#ordersSection'" method="get" class="d-flex flex-wrap gap-2 flex-shrink-0 align-items-start" novalidate>
+                            <input type="hidden" name="tab" th:value="${selectedTab}"/>
+                            <div class="input-group input-group-sm" style="width: 240px;">
+                                <span class="input-group-text bg-white"><i class="bi bi-search text-secondary"></i></span>
+                                <input type="text" name="keyword" th:value="${keyword}" class="form-control"
+                                       placeholder="Tìm tên khóa học, mã đơn..." aria-label="Từ khóa tìm kiếm"/>
+                            </div>
+                            <th:block th:if="${isHistoryTab}">
+                                <div style="width: 145px;">
+                                    <input type="date" name="fromDate" th:value="${fromDate}"
+                                           class="form-control form-control-sm" aria-label="Từ ngày" title="Từ ngày"/>
+                                </div>
+                                <div style="width: 145px;">
+                                    <input type="date" name="toDate" th:value="${toDate}"
+                                           class="form-control form-control-sm"
+                                           th:classappend="${dateRangeError != null} ? 'is-invalid' : ''"
+                                           aria-label="Đến ngày" title="Đến ngày"/>
+                                    <div class="invalid-feedback cb-field-error d-block"
+                                         th:if="${dateRangeError != null}" th:text="${dateRangeError}"></div>
+                                </div>
+                            </th:block>
+                            <button type="submit" class="btn btn-primary btn-sm px-3">Lọc</button>
+                            <a th:if="${!#strings.isEmpty(keyword) || fromDate != null || toDate != null || selectedTab != 'ACTIVE'}"
+                               th:href="@{/dashboard}"
+                               class="btn btn-outline-secondary btn-sm"
+                               title="Về tab Đang hoạt động">
+                                <i class="bi bi-arrow-counterclockwise"></i>
+                            </a>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Trạng thái trống khi khách chưa từng có đơn nào -->
+                <div th:if="${kpi.totalOrders == 0 && #strings.isEmpty(keyword) && selectedTab == 'ACTIVE'}"
+                     class="cb-empty-state py-5 px-3">
+                    <span class="cb-empty-icon">
+                        <i class="bi bi-journal-plus text-primary"></i>
+                    </span>
+                    <h2 class="h6 fw-bold mb-1">Bạn chưa có đơn đặt lịch nào</h2>
+                    <p class="text-secondary small mb-3" style="max-width: 380px;">
+                        Tạo yêu cầu đầu tiên chỉ mất 1 phút. Theo dõi tiến độ trực tiếp và thanh toán tiện lợi qua ví hoặc VietQR.
+                    </p>
+                    <a th:href="@{/orders/new}" class="cb-cta-sweep">
+                        <i class="bi bi-plus-circle"></i>
+                        <span>Đặt lịch khóa học đầu tiên</span>
+                    </a>
+                </div>
+
+                <!-- Trạng thái trống khi không còn đơn đang hoạt động nhưng đã có đơn cũ -->
+                <div th:if="${orderPage.empty && kpi.totalOrders > 0 && #strings.isEmpty(keyword) && selectedTab == 'ACTIVE'}"
+                     class="cb-empty-state py-5 px-3">
+                    <span class="cb-empty-icon">
+                        <i class="bi bi-check2-circle text-success"></i>
+                    </span>
+                    <h2 class="h6 fw-bold mb-1">Hiện không có đơn nào đang hoạt động</h2>
+                    <p class="text-secondary small mb-3" style="max-width: 400px;">
+                        Các đơn đã hoàn thành và thanh toán nằm trong mục Hoàn thành hoặc Tất cả.
+                    </p>
+                    <div class="d-flex flex-wrap gap-2 justify-content-center align-items-center">
+                        <a th:href="@{/orders/new}" class="cb-cta-sweep">
+                            <i class="bi bi-plus-circle"></i>
+                            <span>Đặt lịch mới</span>
+                        </a>
+                        <a th:if="${kpi.completedOrders > 0}"
+                           th:href="@{/dashboard(tab='COMPLETED')}"
+                           class="btn btn-outline-secondary btn-sm px-3">
+                            Xem đơn Hoàn thành
+                        </a>
+                        <a th:href="@{/dashboard(tab='ALL')}" class="btn btn-outline-secondary btn-sm px-3">
+                            Xem tất cả
+                        </a>
+                    </div>
+                </div>
+
+                <div th:if="${orderPage.empty && (!#strings.isEmpty(keyword) || selectedTab != 'ACTIVE')}"
+                     class="text-center py-5 text-secondary">
+                    <i class="bi bi-search fs-2 d-block mb-2"></i>
+                    <div class="mb-2">Không tìm thấy đơn hàng nào khớp bộ lọc hiện tại.</div>
+                    <a th:href="@{/dashboard}" class="btn btn-outline-secondary btn-sm">Xóa bộ lọc</a>
+                </div>
+
+                <div th:if="${!orderPage.empty}" class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                        <tr>
+                            <th class="ps-3">Khóa học &amp; Mã đơn</th>
+                            <th class="text-nowrap">Tiến trình</th>
+                            <th class="text-nowrap">Thanh toán</th>
+                            <th class="text-nowrap">Giá tiền</th>
+                            <th class="text-end pe-3 text-nowrap">Hành động</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="order : ${orderPage.content}" th:with="st=${order.status.name()}">
+                            <td class="ps-3 cb-course-cell">
+                                <a th:href="@{/orders/{id}(id=${order.id})}"
+                                   class="fw-semibold text-dark text-decoration-none d-block text-truncate"
+                                   th:title="${order.courseName}"
+                                   th:text="${order.courseName}">Tên khóa học</a>
+                                <div class="small text-secondary mt-1 cb-num">
+                                    <span class="text-primary fw-medium" th:text="${order.orderCode}">CB-20261217-ABCD</span>
+                                    <span th:text="' · ' + ${@fmt.shortMethodLabel(order.loginMethod)}"> · Tài khoản Course</span>
+                                </div>
+                            </td>
+                            <td class="text-nowrap">
+                                <span class="cb-badge" th:classappend="${order.status.badgeClass}" th:text="${order.status.label}">Chờ xử lý</span>
+                                <!-- Thanh tiến trình 4 mốc: Chờ xử lý → Cần OTP → Đang làm → Hoàn thành -->
+                                <div class="cb-mini-progress cb-mini-progress-4"
+                                     th:title="'Chờ xử lý → Cần OTP → Đang làm → Hoàn thành'">
+                                    <span class="cb-mini-step"
+                                          th:classappend="${st == 'CANCELLED'} ? 'cancelled' : 'done'"></span>
+                                    <span class="cb-mini-step"
+                                          th:classappend="${st == 'NEED_OTP'} ? 'otp' : (${st == 'IN_PROGRESS' || st == 'COMPLETED'} ? 'done' : '')"></span>
+                                    <span class="cb-mini-step"
+                                          th:classappend="${st == 'IN_PROGRESS'} ? 'active' : (${st == 'COMPLETED'} ? 'done' : '')"></span>
+                                    <span class="cb-mini-step"
+                                          th:classappend="${st == 'COMPLETED'} ? 'done' : ''"></span>
+                                </div>
+                            </td>
+                            <td class="text-nowrap">
+                                <span class="cb-badge" th:classappend="${order.paymentStatus.badgeClass}" th:text="${order.paymentStatus.label}">Chưa thanh toán</span>
+                            </td>
+                            <td class="text-nowrap fw-semibold cb-price-amount cb-num small"
+                                th:text="${@fmt.formatVnd(order.priceAmount)}">40,000 VNĐ</td>
+                            <td class="text-end pe-3 text-nowrap">
+                                <form th:if="${st == 'PENDING'}"
+                                      th:action="@{/orders/{id}/cancel(id=${order.id}, from='dashboard')}"
+                                      method="post"
+                                      novalidate
+                                      data-skip-validation="true"
+                                      class="d-inline me-1"
+                                      th:attr="data-confirm=${order.paymentStatus.name() == 'PAID'} ? 'Đơn đã thanh toán sẽ chuyển sang Đã hủy và hoàn 100% tiền vào ví của bạn. Bạn chắc chắn muốn hủy?' : 'Đơn chưa xử lý sẽ bị xóa vĩnh viễn. Bạn chắc chắn muốn hủy?'">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" data-loading-text="Đang hủy...">
+                                        <i class="bi bi-trash3 me-1"></i>Hủy đơn
+                                    </button>
+                                </form>
+                                <a th:if="${order.awaitingPrepaidVietQr}"
+                                   th:href="@{/orders/{id}(id=${order.id})} + '#vietqrSection'"
+                                   class="btn btn-sm btn-success fw-semibold">
+                                    <i class="bi bi-qr-code me-1"></i>Thanh toán QR
+                                </a>
+                                <a th:if="${st == 'NEED_OTP'}"
+                                   th:href="@{/orders/{id}(id=${order.id})}"
+                                   class="btn btn-sm btn-warning fw-semibold">
+                                    <i class="bi bi-key me-1"></i>Nhập mã OTP
+                                </a>
+                                <a th:if="${st == 'COMPLETED' && order.paymentStatus.name() == 'UNPAID'}"
+                                   th:href="@{/orders/{id}(id=${order.id})} + '#vietqrSection'"
+                                   class="btn btn-sm btn-success fw-semibold">
+                                    <i class="bi bi-qr-code me-1"></i>Thanh toán QR
+                                </a>
+                                <a th:if="${st != 'PENDING' && st != 'NEED_OTP' && !(st == 'COMPLETED' && order.paymentStatus.name() == 'UNPAID')}"
+                                   th:href="@{/orders/{id}(id=${order.id})}"
+                                   th:with="isClosed=${st == 'CANCELLED' || (st == 'COMPLETED' && order.paymentStatus.name() == 'PAID')}"
+                                   class="btn btn-sm"
+                                   th:classappend="${isClosed} ? 'btn-outline-secondary' : 'btn-outline-primary'"
+                                   th:text="${isClosed} ? 'Chi tiết' : 'Xem chi tiết'">
+                                    Chi tiết
+                                </a>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div th:if="${orderPage.totalPages > 1}"
+                     class="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 px-3 py-3 border-top bg-light bg-opacity-50"
+                     th:with="fromItem=${orderPage.number * orderPage.size + 1},
+                              toItem=${orderPage.number * orderPage.size + orderPage.numberOfElements}">
+                    <small class="text-secondary cb-num">
+                        Hiển thị <strong th:text="${fromItem}">1</strong>–<strong th:text="${toItem}">10</strong>
+                        trên tổng <strong th:text="${orderPage.totalElements}">15</strong> đơn
+                    </small>
+                    <nav aria-label="Phân trang danh sách đơn">
+                        <ul class="pagination pagination-sm mb-0">
+                            <li class="page-item" th:classappend="${orderPage.first} ? 'disabled'">
+                                <a class="page-link"
+                                   th:href="@{/dashboard(tab=${selectedTab}, page=${orderPage.number - 1}, keyword=${#strings.isEmpty(keyword) ? null : keyword}, fromDate=${fromDate}, toDate=${toDate})} + '#ordersSection'">
+                                    Trước
+                                </a>
+                            </li>
+                            <li class="page-item"
+                                th:each="i : ${#numbers.sequence(0, orderPage.totalPages - 1)}"
+                                th:classappend="${i == orderPage.number} ? 'active'">
+                                <a class="page-link"
+                                   th:text="${i + 1}"
+                                   th:href="@{/dashboard(tab=${selectedTab}, page=${i}, keyword=${#strings.isEmpty(keyword) ? null : keyword}, fromDate=${fromDate}, toDate=${toDate})} + '#ordersSection'">1</a>
+                            </li>
+                            <li class="page-item" th:classappend="${orderPage.last} ? 'disabled'">
+                                <a class="page-link"
+                                   th:href="@{/dashboard(tab=${selectedTab}, page=${orderPage.number + 1}, keyword=${#strings.isEmpty(keyword) ? null : keyword}, fromDate=${fromDate}, toDate=${toDate})} + '#ordersSection'">
+                                    Sau
+                                </a>
+                            </li>
+                        </ul>
+                    </nav>
+                </div>
+            </div>
+        </th:block>
+    </main>
+</div>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<script th:if="${currentUser != null && currentUser.staff}" src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script th:if="${currentUser != null && currentUser.staff}" th:src="@{/js/dashboard.js}"></script>
+</body>
+</html>
