@@ -1,5 +1,6 @@
 package com.coursebooking.entity;
 
+import com.coursebooking.config.AppConstants;
 import com.coursebooking.enums.LoginMethod;
 import com.coursebooking.enums.OrderStatus;
 import com.coursebooking.enums.PaymentMethod;
@@ -97,14 +98,14 @@ public class CourseOrder {
 
     @PrePersist
     protected void onCreate() {
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now(AppConstants.APP_ZONE);
         this.createdAt = now;
         this.updatedAt = now;
     }
 
     @PreUpdate
     protected void onUpdate() {
-        this.updatedAt = LocalDateTime.now();
+        this.updatedAt = LocalDateTime.now(AppConstants.APP_ZONE);
     }
 
     public Long getId() {

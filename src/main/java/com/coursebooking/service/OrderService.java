@@ -383,7 +383,7 @@ public class OrderService {
 
     private SevenDaySeries buildSevenDaySeries(ScopeIds scope) {
         // Gom thống kê 7 ngày gần nhất bằng Java để chạy đồng nhất trên cả SQL Server và H2
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(AppConstants.APP_ZONE);
         LocalDate startDate = today.minusDays(6);
         Map<LocalDate, Long> dayOrders = new LinkedHashMap<>();
         Map<LocalDate, BigDecimal> dayRevenue = new LinkedHashMap<>();
