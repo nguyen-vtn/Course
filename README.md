@@ -1,6 +1,6 @@
 # CourseBook — Hệ Thống Đặt Lịch Làm Thuê Khóa Học
 
-Ứng dụng web quản lý đặt lịch và tiến độ thực hiện khóa học theo mô hình Layered MVC (**Controller → Service → Repository + DTO**), xây dựng bằng **Java 17, Spring Boot 3.4.3, Spring Security 6, Spring Data JPA, Microsoft SQL Server và Thymeleaf**.
+Ứng dụng web quản lý đặt lịch và tiến độ thực hiện khóa học theo mô hình Layered MVC (**Controller → Service → Repository + DTO**), xây dựng bằng **Java 17, Spring Boot 4.2.1, Spring Security 7, Spring Data JPA, Microsoft SQL Server và Thymeleaf**.
 
 ---
 
@@ -26,12 +26,12 @@
 | Thành phần | Công nghệ / Phiên bản |
 |---|---|
 | Ngôn ngữ & Build | Java `17`, Maven |
-| Framework | Spring Boot `3.4.3` (Web MVC, Validation, Mail, Data JPA) |
-| Bảo mật & Xác thực | Spring Security `6.4.3`, Spring Security OAuth2 Client (`6.4.3`) |
-| Embedded Server | Apache Tomcat `10.1.36` |
-| ORM & Database | Hibernate `6.6.8.Final`, Microsoft SQL Server (`mssql-jdbc 12.8.1.jre11`) |
-| Giao diện | Thymeleaf `3.1.3.RELEASE`, Bootstrap 5, Bootstrap Icons, Chart.js |
-| Kiểm thử | Spring Boot Starter Test, Spring Security Test, H2 (`test` scope) |
+| Framework | Spring Boot `4.2.1` (Web MVC, Validation, Mail, Data JPA, Jackson `3.1.9`) |
+| Bảo mật & Xác thực | Spring Security `7.2.1`, Spring Security OAuth2 Client (`7.2.1`) |
+| Embedded Server | Apache Tomcat `11.0.30` |
+| ORM & Database | Hibernate `7.4.18.Final`, Microsoft SQL Server (`mssql-jdbc 13.6.3.jre11`) |
+| Giao diện | Thymeleaf `3.1.7.RELEASE` (`thymeleaf-extras-springsecurity6 3.1.7.RELEASE`), Bootstrap 5, Bootstrap Icons, Chart.js |
+| Kiểm thử | Spring Boot Starter Test / WebMVC Test / Security Test, H2 (`test` scope) |
 
 ---
 
@@ -91,9 +91,9 @@ $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create
   - Khóa `PESSIMISTIC_WRITE` chống race condition trên ví/đơn/OTP; khóa sửa giá đơn đã `PAID`; allowlist chuyển trạng thái đơn (`OrderStatus.canTransitionTo`); cấm `MANAGER` tự xử lý đơn của chính mình; tự hủy session cũ khi Admin khóa tài khoản hoặc đổi/đặt lại mật khẩu.
 - **Checklist trước khi deploy HTTPS (Production):**
   - Bật `server.servlet.session.cookie.secure=true` (qua biến môi trường `SESSION_COOKIE_SECURE` khi cấu hình tương ứng) để cookie phiên chỉ gửi qua HTTPS và kích hoạt HSTS.
-  - Đặt `FORWARD_HEADERS_STRATEGY=native` **chỉ khi** đứng sau reverse proxy tin cậy (không cho phép traffic đi thẳng bỏ qua proxy).
+  - Đặt `FORWARD_HEADERS_STRATEGY=web-server` **chỉ khi** đứng sau reverse proxy tin cậy (không cho phép traffic đi thẳng bỏ qua proxy). *(Ánh xạ tới `server.request.header.forwarded.strategy`, enum `ForwardedHeaderStrategy.WEB_SERVER`; Spring Boot relaxed binding chấp nhận cả `web-server` và `web_server`, không dùng giá trị `native` cũ.)*
   - Bỏ `trustServerCertificate=true` khỏi `spring.datasource.url` và dùng chứng chỉ TLS hợp lệ trên SQL Server.
   - Xoay vòng định kỳ `APP_AES_KEY`, `MAIL_PASSWORD`, `VIETQR_WEBHOOK_SECRET` và chỉ cấp quyền DB tối thiểu thay vì `sa`.
 - **Lộ trình bảo trì:**
-  - Nâng cấp `spring-boot-starter-parent` từ `3.4.3` lên bản vá mới nhất của nhánh `3.4.x` / `3.5.x` để cập nhật Tomcat (vá `CVE-2025-48988`, `CVE-2025-31650`), `mssql-jdbc` (vá `CVE-2025-59250`) và các bản vá bảo mật transitive khác.
+  - Theo dõi và cập nhật các bản vá patch định kỳ trên nhánh `Spring Boot 4.2.x` để duy trì vá bảo mật cho Tomcat, `mssql-jdbc` và các thư viện transitive.
   - Chuyển `RateLimiterService` (hiện in-memory single-instance) sang Redis/Bucket4j nếu mở rộng chạy nhiều instance.
