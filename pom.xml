@@ -78,13 +78,6 @@
             <scope>test</scope>
         </dependency>
 
-        <!-- Tạm bật để log cảnh báo thuộc tính đổi tên khi migrate lên Spring Boot 4.x -->
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-properties-migrator</artifactId>
-            <scope>runtime</scope>
-        </dependency>
-
         <!-- Kiểm thử tự động -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
