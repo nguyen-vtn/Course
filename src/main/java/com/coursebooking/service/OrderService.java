@@ -32,8 +32,8 @@ import com.coursebooking.repository.WalletTransactionRepository;
 import com.coursebooking.security.AesEncryptionUtil;
 import com.coursebooking.security.CustomUserDetails;
 import com.coursebooking.util.DisplayFormatHelper;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -838,7 +838,7 @@ public class OrderService {
     private String toJson(Object value) {
         try {
             return objectMapper.writeValueAsString(value);
-        } catch (JsonProcessingException ex) {
+        } catch (JacksonException ex) {
             return "[]";
         }
     }

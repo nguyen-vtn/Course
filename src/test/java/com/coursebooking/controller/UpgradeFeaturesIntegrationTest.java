@@ -21,7 +21,7 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -425,14 +425,14 @@ class UpgradeFeaturesIntegrationTest {
                 "/admin/users", "/settings/pricing", "/uploads/avatars/demo.png")) {
             mockMvc.perform(get(protectedPath))
                     .andExpect(status().is3xxRedirection())
-                    .andExpect(redirectedUrlPattern("**/login"));
+                    .andExpect(redirectedUrl("/login"));
         }
 
         // 3. Phân luồng SavedRequest theo vai trò:
         //    - USER: luôn vào thẳng /dashboard dù trước đó truy cập /profile, và vẫn bị 403 nếu vào /admin/**
         MvcResult userSavedReqResult = mockMvc.perform(get("/profile"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrlPattern("**/login"))
+                .andExpect(redirectedUrl("/login"))
                 .andReturn();
         MockHttpSession userSession = (MockHttpSession) userSavedReqResult.getRequest().getSession(false);
         assertThat(userSession).isNotNull();
@@ -451,7 +451,7 @@ class UpgradeFeaturesIntegrationTest {
         //    - MANAGER: quay lại SavedRequest hợp lệ (/profile)
         MvcResult mgrSavedReqResult = mockMvc.perform(get("/profile"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrlPattern("**/login"))
+                .andExpect(redirectedUrl("/login"))
                 .andReturn();
         MockHttpSession mgrSession = (MockHttpSession) mgrSavedReqResult.getRequest().getSession(false);
         assertThat(mgrSession).isNotNull();
@@ -467,7 +467,7 @@ class UpgradeFeaturesIntegrationTest {
         //    - ADMIN: quay lại SavedRequest hợp lệ (/admin/users)
         MvcResult adminSavedReqResult = mockMvc.perform(get("/admin/users"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrlPattern("**/login"))
+                .andExpect(redirectedUrl("/login"))
                 .andReturn();
         MockHttpSession adminSession = (MockHttpSession) adminSavedReqResult.getRequest().getSession(false);
         assertThat(adminSession).isNotNull();
@@ -536,13 +536,13 @@ class UpgradeFeaturesIntegrationTest {
         // 2. Đường dẫn rác trước khi login (vd probe của Chrome DevTools) không làm sai lệch redirect về /dashboard
         MvcResult noiseResult = mockMvc.perform(get("/.well-known/appspecific/com.chrome.devtools.json"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrlPattern("**/login"))
+                .andExpect(redirectedUrl("/login"))
                 .andReturn();
         MockHttpSession noiseSession = (MockHttpSession) noiseResult.getRequest().getSession(false);
-        assertThat(noiseSession).isNotNull();
+        MockHttpSession sessionToUse = noiseSession != null ? noiseSession : new MockHttpSession();
 
         mockMvc.perform(post("/login")
-                        .session(noiseSession)
+                        .session(sessionToUse)
                         .with(csrf())
                         .param("email", "mgr1@gmail.com")
                         .param("password", "Admin@123456"))

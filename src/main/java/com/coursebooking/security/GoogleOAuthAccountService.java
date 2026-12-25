@@ -67,7 +67,7 @@ public class GoogleOAuthAccountService {
         newUser.setFullName(resolvedName);
         newUser.setEmail(normalizedEmail);
         // Sinh mật khẩu ngẫu nhiên không đoán được để thỏa ràng buộc NOT NULL của bảng users
-        newUser.setPasswordHash(passwordEncoder.encode(UUID.randomUUID() + "Aa1@" + UUID.randomUUID()));
+        newUser.setPasswordHash(passwordEncoder.encode(UUID.randomUUID() + "Aa1@"));
         newUser.setRole(Role.USER);
         newUser.setBalance(BigDecimal.ZERO);
         newUser.setActive(true);

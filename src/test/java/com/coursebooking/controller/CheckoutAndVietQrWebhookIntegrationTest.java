@@ -32,7 +32,7 @@ import javax.crypto.spec.SecretKeySpec;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.MediaType;
@@ -434,8 +434,8 @@ class CheckoutAndVietQrWebhookIntegrationTest {
                 .andExpect(jsonPath("$.qrUrl").value(containsString("https://img.vietqr.io/image/970415-0123456789-compact2.png")))
                 .andReturn().getResponse().getContentAsString();
 
-        String napCode = new com.fasterxml.jackson.databind.ObjectMapper()
-                .readTree(createBody).get("transferCode").asText();
+        String napCode = tools.jackson.databind.json.JsonMapper.builder().build()
+                .readTree(createBody).get("transferCode").asString();
 
         // 3. Polling: chủ sở hữu xem được (completed=false), người khác bị chặn 403
         mockMvc.perform(get("/api/wallet/topup/" + napCode + "/status").with(user(customerDetails)))
