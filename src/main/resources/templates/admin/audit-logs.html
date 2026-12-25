@@ -266,17 +266,22 @@
                                     class="btn btn-sm btn-outline-primary cb-open-audit-drawer"
                                     data-bs-toggle="offcanvas"
                                     data-bs-target="#auditDetailDrawer"
+                                    th:with="logBadgeClass=${@fmt.actionBadgeClass(entry.action)},
+                                             logRisk=${@fmt.riskLevelLabel(entry.action)},
+                                             logActorRole=${@fmt.shortRoleLabel(entry.actor.role)},
+                                             logTarget=${@fmt.extractAuditTarget(entry)},
+                                             logDetail=${@fmt.formatAuditDetail(entry.detail)}"
                                     th:attr="data-log-id=${entry.id},
                                              data-log-time=${#temporals.format(entry.createdAt, 'dd/MM/yyyy HH:mm:ss')},
                                              data-log-action=${entry.action.label},
-                                             data-log-badge-class=${@fmt.actionBadgeClass(entry.action)},
-                                             data-log-risk=${@fmt.riskLevelLabel(entry.action)},
+                                             data-log-badge-class=${logBadgeClass},
+                                             data-log-risk=${logRisk},
                                              data-log-actor-name=${entry.actor.fullName},
                                              data-log-actor-email=${entry.actor.email},
-                                             data-log-actor-role=${@fmt.shortRoleLabel(entry.actor.role)},
-                                             data-log-target=${@fmt.extractAuditTarget(entry)},
+                                             data-log-actor-role=${logActorRole},
+                                             data-log-target=${logTarget},
                                              data-log-order-url=${entry.order != null ? '/orders/' + entry.order.id : ''},
-                                             data-log-detail=${@fmt.formatAuditDetail(entry.detail)},
+                                             data-log-detail=${logDetail},
                                              data-log-raw=${entry.detail != null ? entry.detail : ''},
                                              data-log-ip=${entry.ipAddress != null ? entry.ipAddress : 'Không rõ'},
                                              data-log-ua=${entry.userAgent != null ? entry.userAgent : 'Không có thông tin'}">

@@ -47,7 +47,9 @@
             </td>
             <td class="small text-secondary text-nowrap cb-num"
                 th:text="${#temporals.format(u.createdAt, 'dd/MM/yyyy')}">19/12/2026</td>
-            <td class="text-end pe-3 text-nowrap">
+            <td class="text-end pe-3 text-nowrap"
+                th:with="userBalanceLabel=${@fmt.formatVnd(u.balance)},
+                         userRoleLabel=${@fmt.shortRoleLabel(u.role)}">
                 <div class="d-inline-flex align-items-center gap-2 justify-content-end">
                     <button type="button"
                             class="btn btn-sm btn-outline-success cb-open-adjust-wallet"
@@ -56,7 +58,7 @@
                             th:attr="data-user-id=${u.id},
                                      data-user-name=${u.fullName},
                                      data-user-email=${u.email},
-                                     data-user-balance=${@fmt.formatVnd(u.balance)},
+                                     data-user-balance=${userBalanceLabel},
                                      data-user-balance-raw=${u.balance != null ? #numbers.formatDecimal(u.balance, 0, 'NONE', 0, 'POINT') : '0'}">
                         <i class="bi bi-wallet2 me-1"></i>Điều chỉnh ví
                     </button>
@@ -69,7 +71,7 @@
                             th:attr="data-user-id=${u.id},
                                      data-user-name=${u.fullName},
                                      data-user-email=${u.email},
-                                     data-user-balance=${@fmt.formatVnd(u.balance)},
+                                     data-user-balance=${userBalanceLabel},
                                      data-user-balance-raw=${u.balance != null ? #numbers.formatDecimal(u.balance, 0, 'NONE', 0, 'POINT') : '0'}">
                         <i class="bi bi-clock-history"></i>
                     </button>
@@ -98,7 +100,7 @@
                                                  data-user-name=${u.fullName},
                                                  data-user-email=${u.email},
                                                  data-current-role=${u.role.name()},
-                                                 data-current-role-label=${@fmt.shortRoleLabel(u.role)}">
+                                                 data-current-role-label=${userRoleLabel}">
                                     <i class="bi bi-person-gear text-primary"></i>
                                     <span>Đổi vai trò</span>
                                 </button>
